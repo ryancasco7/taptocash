@@ -23,19 +23,19 @@ class BaseConfig:
     TAP_SIGNING_SECRET = os.getenv("TAP_SIGNING_SECRET") or "dev-only-tap-signing-key"
     WEBHOOK_SIGNING_SECRET = os.getenv("WEBHOOK_SIGNING_SECRET") or "dev-only-webhook-key"
 
-    SQLALCHEMY_DATABASE_URI = os.getenv(
-        "DATABASE_URL", "sqlite:///tapcash_dev.db"
-    )
+    SQLALCHEMY_DATABASE_URI = os.getenv("DATABASE_URL", "sqlite:///tapcash_dev.db")
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-    SQLALCHEMY_ENGINE_OPTIONS = {
-        "pool_pre_ping": True,
-    }
+    SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
 
     REDIS_URL = os.getenv("REDIS_URL", "")
     CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", "redis://localhost:6379/1")
     CELERY_RESULT_BACKEND = os.getenv("CELERY_RESULT_BACKEND", "redis://localhost:6379/2")
     RATELIMIT_STORAGE_URI = os.getenv("RATELIMIT_STORAGE_URI", "memory://")
     RATELIMIT_HEADERS_ENABLED = True
+
+    # Trust exactly the number of reverse proxies you operate.
+    PROXY_FIX_X_FOR = int(os.getenv("PROXY_FIX_X_FOR", "1"))
+    PROXY_FIX_X_PROTO = int(os.getenv("PROXY_FIX_X_PROTO", "1"))
 
     SESSION_COOKIE_HTTPONLY = _bool_env("SESSION_COOKIE_HTTPONLY", True)
     SESSION_COOKIE_SAMESITE = os.getenv("SESSION_COOKIE_SAMESITE", "Lax")
@@ -50,7 +50,6 @@ class BaseConfig:
     WTF_CSRF_ENABLED = True
     WTF_CSRF_TIME_LIMIT = 3600
 
-    # SMTP Mail
     MAIL_SERVER = os.getenv("MAIL_SERVER", "")
     MAIL_PORT = int(os.getenv("MAIL_PORT", "587"))
     MAIL_USE_TLS = _bool_env("MAIL_USE_TLS", True)
@@ -58,7 +57,6 @@ class BaseConfig:
     MAIL_PASSWORD = os.getenv("MAIL_PASSWORD", "")
     MAIL_DEFAULT_SENDER = os.getenv("MAIL_DEFAULT_SENDER", "no-reply@tapcash.example")
 
-    # Payment Providers (disabled by default until verified credentials exist)
     GCASH_PROVIDER_ENABLED = _bool_env("GCASH_PROVIDER_ENABLED", False)
     GCASH_PROVIDER_NAME = os.getenv("GCASH_PROVIDER_NAME", "unconfigured")
     GCASH_API_BASE_URL = os.getenv("GCASH_API_BASE_URL", "")
@@ -106,12 +104,38 @@ class ProductionConfig(BaseConfig):
 
     @classmethod
     def validate(cls) -> None:
-        required = ["SECRET_KEY", "TAP_SIGNING_SECRET", "DATABASE_URL"]
-        missing = [k for k in required if not os.getenv(k)]
+        """Fail closed when production secrets or infrastructure are unsafe."""
+        required = (
+            "SECRET_KEY",
+            "TAP_SIGNING_SECRET",
+            "WEBHOOK_SIGNING_SECRET",
+            "DATABASE_URL",
+            "REDIS_URL",
+        )
+        missing = [name for name in required if not os.getenv(name, "").strip()]
         if missing:
             raise RuntimeError(
-                f"Missing required production environment variables: {', '.join(missing)}"
+                "Missing required production environment variables: "
+                + ", ".join(missing)
             )
+
+        for name in ("SECRET_KEY", "TAP_SIGNING_SECRET", "WEBHOOK_SIGNING_SECRET"):
+            value = os.environ[name].strip()
+            lowered = value.lower()
+            if len(value) < 32 or any(
+                marker in lowered
+                for marker in ("dev-only", "change-me", "replace-with", "example")
+            ):
+                raise RuntimeError(
+                    f"{name} must be a unique secret containing at least 32 characters."
+                )
+
+        database_url = os.environ["DATABASE_URL"].strip().lower()
+        if database_url.startswith("sqlite"):
+            raise RuntimeError("Production DATABASE_URL must use a server database, not SQLite.")
+
+        if os.getenv("ENABLE_DEMO_SEED", "").strip().lower() in {"1", "true", "yes", "on"}:
+            raise RuntimeError("ENABLE_DEMO_SEED must be disabled in production.")
 
 
 CONFIG_MAP = {

@@ -1,29 +1,27 @@
-# Security & Anti-Fraud Architecture
+# Security Notes
 
-## Authentication & Access Control
-- **Password Hashing**: Argon2id (`argon2-cffi`, time_cost=2, memory_cost=65536 KiB).
-- **Password Policy**: 8–128 characters, uppercase, lowercase, digit, special character, common password denylist.
-- **Account Lockout**: Automatic 15-minute lock after 5 consecutive failed login attempts.
-- **Admin MFA**: RFC 6238 TOTP required for admin endpoints (`ADMIN_MFA_REQUIRED=true` in production).
-- **RBAC**: `user`, `support_admin`, `operations_admin`, `finance_admin`, `super_admin`. Ordinary users receive HTTP `403` on all `/admin` endpoints.
-- **Cookies**: `HttpOnly`, `SameSite=Lax`, `Secure` (production HTTPS).
+## Secret exposure response
 
-## Application Security
-- CSRF protection via Flask-WTF across HTML forms and API JSON endpoints (`X-CSRFToken`).
-- SQLAlchemy parameterized queries (prevents SQL injection).
-- Jinja2 auto-escaping (prevents XSS).
-- Security headers: `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, and `Strict-Transport-Security` (production).
-- Environment-variable secret management; zero hardcoded production credentials.
+If an application secret, webhook secret, database password, or provider credential is committed to Git, treat it as compromised:
+1. Rotate it at the issuing service immediately.
+2. Update deployment secrets and restart affected services.
+3. Review authentication, webhook, payment, and administrative logs for suspicious activity.
+4. Coordinate Git-history cleanup with all repository collaborators. Removing a file in a later commit does not remove earlier copies or forks.
 
-## Anti-Fraud & Game Integrity
-- Authenticated, expiring tap sessions with HMAC-SHA256 batch signatures.
-- Strictly increasing sequence numbers & unique idempotency keys.
-- Server-side batch caps, burst-rate checks, and daily `Asia/Manila` allowance enforcement.
-- Aggregated batch storage in `tap_records`.
-- Duplicate IP & shared GCash/Maya payout account hash detection.
-- **Manual Review Principle**: Fraud signals raise a `FraudFlag` and increment `risk_score`; TapCash **never** automatically confiscates legitimate user balances based solely on an unverified automated signal.
+Never paste production secrets into issues, pull requests, logs, or support messages.
 
-## Privacy (Philippines Data Privacy Act Alignment)
-- Masked GCash/Maya numbers and emails in UI and notifications.
-- Service worker explicitly excludes `/api/`, `/admin`, `/wallet`, `/withdraw`, `/transactions`, and `/auth` from offline caches.
-- Passwords, secret keys, and full payment credentials are never written to notifications or logs.
+## Production requirements
+
+- Use unique, randomly generated `SECRET_KEY`, `TAP_SIGNING_SECRET`, and `WEBHOOK_SIGNING_SECRET` values of at least 32 characters.
+- Use PostgreSQL and Redis in production; production startup rejects SQLite and missing secrets.
+- Keep `.env` out of version control. Use `.env.example` only as a placeholder template.
+- Configure `ProxyFix` only for the exact number of trusted reverse-proxy hops. The bundled Nginx configuration overwrites forwarding headers.
+- Keep HTTPS enabled and secure session cookies on production deployments.
+
+## Tap session threat model
+
+The browser receives a tap-session secret so it can sign requests. A user controlling the browser can extract that secret and automate validly signed requests. HMAC therefore provides request integrity and replay resistance, not proof of human interaction. Server-side rate limits, per-session sequence validation, daily reward limits, anomaly detection, and manual payout controls remain necessary.
+
+## Remaining deployment checks
+
+The application still requires a production security review of payment-provider integrations, encryption and access controls for payout destination data, and end-to-end testing against the actual production PostgreSQL/Redis topology before handling real funds.

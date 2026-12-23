@@ -40,7 +40,7 @@ def game_state():
 @limiter.limit("30 per minute")
 def start_tap_session():
     try:
-        ip = request.headers.get("X-Forwarded-For", request.remote_addr or "")[:64]
+        ip = (request.remote_addr or "")[:64]
         ua = request.user_agent.string or ""
         sess = create_tap_session(current_user, ip_address=ip, user_agent=ua)
         return jsonify({
