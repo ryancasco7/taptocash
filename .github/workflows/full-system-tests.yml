@@ -1,0 +1,155 @@
+name: TapToCash full system tests
+
+on:
+  push:
+    branches: [main, "ci/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-and-security-tests:
+    name: Unit, business logic, and security tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Run test suite with coverage
+        env:
+          FLASK_ENV: testing
+        run: |
+          pytest -v --cov=app --cov-report=term-missing --cov-report=xml
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tapcash-coverage
+          path: coverage.xml
+          if-no-files-found: ignore
+
+  postgres-redis-smoke:
+    name: PostgreSQL, Redis, migrations, and app startup
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: tapcash_test
+          POSTGRES_USER: tapcash
+          POSTGRES_PASSWORD: test-only-password-not-for-production
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tapcash -d tapcash_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Verify PostgreSQL and Redis connectivity
+        env:
+          DATABASE_URL: postgresql://tapcash:test-only-password-not-for-production@localhost:5432/tapcash_test
+          REDIS_URL: redis://localhost:6379/0
+        run: |
+          python - <<'PY'
+          import os
+          import redis
+          from sqlalchemy import create_engine, text
+          engine = create_engine(os.environ["DATABASE_URL"])
+          with engine.connect() as connection:
+              assert connection.execute(text("SELECT 1")).scalar_one() == 1
+          client = redis.Redis.from_url(os.environ["REDIS_URL"])
+          assert client.ping() is True
+          print("PostgreSQL and Redis connectivity verified.")
+          PY
+      - name: Run migrations and bootstrap against PostgreSQL
+        env:
+          FLASK_ENV: production
+          APP_URL: http://localhost:5000
+          SECRET_KEY: ci-only-secret-key-000000000000000000000000000000
+          TAP_SIGNING_SECRET: ci-only-tap-secret-000000000000000000000000000000
+          WEBHOOK_SIGNING_SECRET: ci-only-webhook-secret-000000000000000000000000000000
+          DATABASE_URL: postgresql://tapcash:test-only-password-not-for-production@localhost:5432/tapcash_test
+          REDIS_URL: redis://localhost:6379/0
+          PROXY_FIX_X_FOR: "0"
+          PROXY_FIX_X_PROTO: "0"
+        run: |
+          flask db upgrade
+          flask bootstrap
+      - name: Verify production configuration rejects missing secrets
+        env:
+          FLASK_ENV: production
+        run: |
+          python - <<'PY'
+          import os
+          from app.config import ProductionConfig
+          for key in ("SECRET_KEY", "TAP_SIGNING_SECRET", "WEBHOOK_SIGNING_SECRET", "DATABASE_URL", "REDIS_URL"):
+              os.environ.pop(key, None)
+          try:
+              ProductionConfig.validate()
+          except RuntimeError:
+              print("Production configuration correctly rejects missing secrets.")
+          else:
+              raise SystemExit("Production configuration accepted missing secrets.")
+          PY
+
+  browser-e2e:
+    name: Browser smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          playwright install --with-deps chromium
+      - name: Run browser tests
+        env:
+          TAPCASH_E2E_URL: ${{ secrets.TAPCASH_E2E_URL }}
+        run: |
+          if [ -z "$TAPCASH_E2E_URL" ]; then
+            echo "TAPCASH_E2E_URL secret is not configured; live browser test is skipped."
+            pytest -q tests/test_e2e_browser.py
+          else
+            pytest -v tests/test_e2e_browser.py
+          fi
