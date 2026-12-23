@@ -1,0 +1,71 @@
+{% extends "app_base.html" %}
+{% from "components/ui.html" import status_badge %}
+{% block title %}Wallet — TapCash{% endblock %}
+{% block page_title %}Financial Wallet{% endblock %}
+
+{% block content %}
+<div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  <div class="tc-card p-5 border-gold-500/30">
+    <div class="text-xs text-slate-400">Available Balance</div>
+    <div class="text-2xl font-black text-gold-400 mt-1">{{ wallet.available_balance_units|php_exact }}</div>
+    <div class="text-[11px] text-slate-500 mt-1">{{ "{:,}".format(wallet.available_balance_units) }} units</div>
+  </div>
+  <div class="tc-card p-5">
+    <div class="text-xs text-slate-400">Pending Balance</div>
+    <div class="text-2xl font-extrabold text-amber-300 mt-1">{{ wallet.pending_balance_units|php_exact }}</div>
+  </div>
+  <div class="tc-card p-5">
+    <div class="text-xs text-slate-400">Reserved (Withdrawals)</div>
+    <div class="text-2xl font-extrabold text-cyan-300 mt-1">{{ wallet.reserved_balance_units|php_exact }}</div>
+  </div>
+  <div class="tc-card p-5">
+    <div class="text-xs text-slate-400">Total Withdrawn</div>
+    <div class="text-2xl font-extrabold text-emerald-400 mt-1">{{ wallet.total_withdrawn_units|php }}</div>
+  </div>
+</div>
+
+<div class="grid sm:grid-cols-3 gap-4 mb-6">
+  <div class="tc-card p-4">
+    <div class="text-xs text-slate-400">Tap Earnings</div>
+    <div class="text-lg font-bold text-white mt-1">{{ wallet.tap_earnings_units|php_exact }}</div>
+  </div>
+  <div class="tc-card p-4">
+    <div class="text-xs text-slate-400">Referral Earnings</div>
+    <div class="text-lg font-bold text-violet-300 mt-1">{{ wallet.referral_earnings_units|php }}</div>
+  </div>
+  <div class="tc-card p-4">
+    <div class="text-xs text-slate-400">Lifetime Earnings</div>
+    <div class="text-lg font-bold text-emerald-400 mt-1">{{ wallet.lifetime_earnings_units|php_exact }}</div>
+  </div>
+</div>
+
+<div class="flex flex-wrap gap-3 mb-6">
+  <a href="{{ url_for('user.withdraw') }}" class="px-5 py-2.5 rounded-xl tc-btn-gold text-sm">Request Withdrawal (Min {{ min_withdrawal_units|php }})</a>
+  <a href="{{ url_for('user.transactions') }}" class="px-5 py-2.5 rounded-xl border border-white/15 bg-white/5 text-sm font-semibold text-white">Full Transaction History</a>
+</div>
+
+<div class="tc-card p-5">
+  <h3 class="font-bold text-white text-sm mb-4">Latest Wallet Movements</h3>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm text-left">
+      <thead class="text-xs text-slate-400 border-b border-white/10">
+        <tr><th class="py-2">Ref</th><th>Type</th><th>Description</th><th>Status</th><th>Date (PHT)</th><th class="text-right">Amount</th></tr>
+      </thead>
+      <tbody class="divide-y divide-white/5">
+        {% for tx in transactions %}
+          <tr>
+            <td class="py-2.5 font-mono text-xs text-slate-300">{{ tx.reference_no }}</td>
+            <td class="text-xs text-slate-300">{{ tx.tx_type }}</td>
+            <td class="text-xs text-slate-400">{{ tx.description }}</td>
+            <td>{{ status_badge(tx.status) }}</td>
+            <td class="text-xs text-slate-400">{{ tx.created_at|manila }}</td>
+            <td class="text-right font-mono text-xs font-bold text-gold-400">{{ tx.amount_units|php_exact }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="py-6 text-center text-slate-400 text-sm">No ledger entries yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="min-h-screen flex flex-col">
+  <header class="border-b border-violet-500/15 bg-navy-950/80 px-4 lg:px-8 h-16 flex items-center justify-between">
+    <a href="{{ url_for('public.landing') }}" class="font-extrabold text-lg text-white">Tap<span class="text-gold-500">Cash</span></a>
+    <div class="flex gap-3">
+      <a href="{{ url_for('auth.login') }}" class="text-sm text-slate-300 hover:text-white py-2 px-3">Log In</a>
+      <a href="{{ url_for('auth.register') }}" class="text-sm tc-btn-gold py-2 px-4 rounded-xl">Play Free</a>
+    </div>
+  </header>
+  <main class="flex-1 max-w-4xl mx-auto px-4 lg:px-8 py-12 w-full">
+    <div class="tc-card p-6 lg:p-10 space-y-5 text-sm text-slate-300 leading-relaxed">
+      <h1 class="text-3xl font-extrabold text-white">{% block page_heading %}{% endblock %}</h1>
+      {% block page_content %}{% endblock %}
+    </div>
+  </main>
+  {% include "public/_footer.html" %}
+</div>
+{% endblock %}

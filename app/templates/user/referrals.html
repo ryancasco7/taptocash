@@ -1,0 +1,61 @@
+{% extends "app_base.html" %}
+{% from "components/ui.html" import status_badge %}
+{% block title %}Referrals — TapCash{% endblock %}
+{% block page_title %}Referral Center (One-Level){% endblock %}
+
+{% block content %}
+<div class="tc-card p-6 mb-6 bg-gradient-to-r from-violet-900/40 to-navy-800">
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div>
+      <div class="text-xs text-violet-300 font-semibold uppercase">Your Unique Referral Code</div>
+      <div class="text-3xl font-black text-gold-400 font-mono tracking-widest mt-1">{{ current_user.referral_code }}</div>
+      <div class="text-xs text-slate-300 mt-2 break-all">{{ referral_url }}</div>
+    </div>
+    <button onclick="TapCash.copyText('{{ referral_url }}', 'Referral link copied!')" class="px-5 py-3 rounded-xl tc-btn-gold text-sm shrink-0">
+      Copy Referral Link
+    </button>
+  </div>
+</div>
+
+<div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  <div class="tc-card p-5"><div class="text-xs text-slate-400">Total Invited</div><div class="text-2xl font-extrabold text-white mt-1">{{ summary.total_invited }}</div></div>
+  <div class="tc-card p-5"><div class="text-xs text-slate-400">Qualified Users</div><div class="text-2xl font-extrabold text-violet-300 mt-1">{{ summary.qualified_users }}</div></div>
+  <div class="tc-card p-5"><div class="text-xs text-slate-400">Pending Bonuses</div><div class="text-2xl font-extrabold text-amber-300 mt-1">{{ summary.pending_units|php }}</div></div>
+  <div class="tc-card p-5"><div class="text-xs text-slate-400">Confirmed Earned</div><div class="text-2xl font-extrabold text-emerald-400 mt-1">{{ summary.confirmed_units|php }}</div></div>
+</div>
+
+<div class="grid md:grid-cols-2 gap-4 mb-6 text-xs">
+  <div class="tc-card p-4">
+    <strong class="text-white">Milestone 1:</strong> Earn <span class="text-gold-400 font-bold">{{ m1_reward|php }}</span> when a referred user completes {{ "{:,}".format(m1_taps) }} cumulative valid taps.
+  </div>
+  <div class="tc-card p-4">
+    <strong class="text-white">Milestone 2:</strong> Earn <span class="text-gold-400 font-bold">{{ m2_reward|php }}</span> when they complete {{ "{:,}".format(m2_taps) }} cumulative valid taps. (Max {{ (m1_reward + m2_reward)|php }}/user)
+  </div>
+</div>
+
+<div class="tc-card p-5 overflow-x-auto">
+  <h3 class="font-bold text-white text-sm mb-4">Referral History</h3>
+  <table class="w-full text-sm text-left">
+    <thead class="text-xs text-slate-400 border-b border-white/10">
+      <tr><th class="py-2">User</th><th>Joined</th><th>Status</th><th>Milestones</th><th class="text-right">Earned</th></tr>
+    </thead>
+    <tbody class="divide-y divide-white/5">
+      {% for r in summary.referrals %}
+        <tr>
+          <td class="py-2.5 text-xs font-semibold text-white">{{ r.referred_user.username }}</td>
+          <td class="text-xs text-slate-400">{{ r.created_at|manila('%b %d, %Y') }}</td>
+          <td>{{ status_badge(r.status) }}</td>
+          <td class="text-xs space-x-1">
+            {% for ms in r.milestones %}
+              <span class="px-2 py-0.5 rounded bg-white/5 border border-white/10">M{{ ms.milestone_number }}: {{ ms.status|upper }}</span>
+            {% endfor %}
+          </td>
+          <td class="text-right font-mono text-xs text-emerald-400">{{ r.total_rewarded_units|php }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="py-8 text-center text-slate-400">No referred friends yet. Share your link to earn fixed milestone bonuses!</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

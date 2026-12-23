@@ -1,0 +1,58 @@
+{% extends "admin_base.html" %}
+{% from "components/ui.html" import status_badge %}
+{% block title %}Withdrawals — TapCash Admin{% endblock %}
+{% block page_title %}Withdrawal Review & Payout Verification{% endblock %}
+{% block content %}
+<div class="flex flex-wrap gap-2 mb-5 text-xs">
+  {% for st in ['', 'PENDING', 'APPROVED', 'PROCESSING', 'PAID', 'REJECTED', 'FAILED'] %}
+    <a href="{{ url_for('admin.withdrawals', status=st) }}" class="px-3 py-1.5 rounded-lg border {{ 'bg-amber-500/20 border-amber-500/40 text-gold-400' if status == st else 'border-white/10 text-slate-300' }}">
+      {{ st or 'ALL' }} ({{ counts.get(st, 0) if st else counts.values()|sum }})
+    </a>
+  {% endfor %}
+</div>
+
+<div class="space-y-4">
+  {% for wd in withdrawals %}
+    <div class="tc-card p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="font-mono text-sm font-bold text-white">{{ wd.reference_no }}</span>
+          <span class="ml-2">{{ status_badge(wd.status) }}</span>
+          <div class="text-xs text-slate-400 mt-1">User: <strong class="text-white">{{ wd.user.username }}</strong> • {{ wd.method_code|upper }} • {{ wd.account_name }} ({{ wd.account_number|mask_acct }}) • {{ wd.created_at|manila }}</div>
+        </div>
+        <div class="text-right">
+          <div class="text-lg font-black text-gold-400">{{ wd.amount_units|php }}</div>
+          <div class="text-[11px] text-slate-400">Net: {{ wd.net_amount_units|php }}</div>
+        </div>
+      </div>
+
+      {% if wd.provider_reference %}
+        <div class="mt-2 text-xs text-emerald-300">Verified Provider Ref: <code class="font-mono">{{ wd.provider_reference }}</code></div>
+      {% endif %}
+      {% if wd.rejection_reason %}
+        <div class="mt-2 text-xs text-rose-300">Reason: {{ wd.rejection_reason }}</div>
+      {% endif %}
+
+      {% if has_permission(current_user, 'withdrawals.review') and wd.status in ['PENDING', 'APPROVED', 'PROCESSING'] %}
+        <form method="POST" action="{{ url_for('admin.withdrawal_action', wd_id=wd.id) }}" class="mt-4 pt-3 border-t border-white/10 flex flex-wrap gap-2 items-center">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input name="provider_reference" placeholder="Official GCash/Maya Ref (for PAID)" class="px-3 py-1.5 tc-input text-xs min-w-[210px]">
+          <input name="notes" placeholder="Notes / Rejection reason" class="px-3 py-1.5 tc-input text-xs flex-1 min-w-[180px]">
+          {% if wd.status == 'PENDING' %}
+            <button name="action" value="approve" class="px-3 py-1.5 rounded-lg bg-blue-600/30 border border-blue-500/40 text-blue-200 text-xs font-semibold">Approve</button>
+          {% endif %}
+          {% if wd.status == 'APPROVED' %}
+            <button name="action" value="processing" class="px-3 py-1.5 rounded-lg bg-cyan-600/30 border border-cyan-500/40 text-cyan-200 text-xs font-semibold">Mark Processing</button>
+          {% endif %}
+          {% if wd.status in ['APPROVED', 'PROCESSING'] %}
+            <button name="action" value="paid" class="px-3 py-1.5 rounded-lg bg-emerald-600/30 border border-emerald-500/40 text-emerald-200 text-xs font-semibold">Confirm Paid</button>
+          {% endif %}
+          <button name="action" value="reject" class="px-3 py-1.5 rounded-lg bg-rose-600/30 border border-rose-500/40 text-rose-200 text-xs font-semibold">Reject & Refund</button>
+        </form>
+      {% endif %}
+    </div>
+  {% else %}
+    <div class="tc-card p-8 text-center text-slate-400 text-sm">No withdrawals match this filter.</div>
+  {% endfor %}
+</div>
+{% endblock %}

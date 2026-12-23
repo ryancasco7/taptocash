@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="min-h-screen flex flex-col">
+  <header class="border-b border-violet-500/15 bg-navy-950/75 backdrop-blur-xl sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 lg:px-8 h-16 flex items-center justify-between">
+      <a href="{{ url_for('public.landing') }}" class="flex items-center gap-3">
+        <img src="/static/icons/icon-192.png" class="w-9 h-9 rounded-xl shadow-lg shadow-amber-500/20" alt="TapCash">
+        <div>
+          <div class="font-extrabold text-lg text-white leading-none">Tap<span class="text-gold-500">Cash</span></div>
+          <div class="text-[10px] text-slate-400 tracking-wider">TAP. EARN. PLAY.</div>
+        </div>
+      </a>
+      <nav class="hidden md:flex items-center gap-6 text-sm text-slate-300">
+        <a href="{{ url_for('public.how_it_works') }}" class="hover:text-white">How It Works</a>
+        <a href="{{ url_for('public.about') }}" class="hover:text-white">About</a>
+        <a href="{{ url_for('public.faq') }}" class="hover:text-white">FAQ</a>
+        <a href="{{ url_for('public.disclosures') }}" class="hover:text-white">Disclosures</a>
+      </nav>
+      <div class="flex items-center gap-3">
+        {% if current_user.is_authenticated %}
+          <a href="{{ url_for('user.dashboard') }}" class="px-4 py-2 rounded-xl tc-btn-gold text-sm">Open App</a>
+        {% else %}
+          <a href="{{ url_for('auth.login') }}" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-200 hover:text-white">Log In</a>
+          <a href="{{ url_for('auth.register') }}" class="px-4 py-2 rounded-xl tc-btn-gold text-sm">Play Free</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1">
+    <!-- Hero -->
+    <section class="max-w-7xl mx-auto px-4 lg:px-8 pt-16 pb-20 grid lg:grid-cols-2 gap-12 items-center">
+      <div>
+        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-500/15 border border-violet-500/30 text-violet-200 text-xs font-semibold mb-5">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5 text-gold-400"></i>
+          Built for the Philippines • Double-Entry PHP Ledger
+        </span>
+        <h1 class="text-4xl lg:text-6xl font-extrabold tracking-tight text-white leading-tight">
+          Tap the Coin. <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-yellow-400 to-orange-400 glow-gold">Earn Real PHP</span> Safely.
+        </h1>
+        <p class="mt-5 text-slate-300 text-base lg:text-lg leading-relaxed max-w-xl">
+          TapCash is a transparent tap-to-earn gaming and rewards platform. Every valid tap is verified server-side and recorded in an immutable double-entry ledger in Philippine Pesos (₱).
+        </p>
+        <div class="mt-8 flex flex-wrap gap-3">
+          <a href="{{ url_for('auth.register') }}" class="px-6 py-3.5 rounded-xl tc-btn-gold text-sm flex items-center gap-2">
+            Start Tapping Free <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </a>
+          <a href="{{ url_for('public.how_it_works') }}" class="px-6 py-3.5 rounded-xl border border-violet-500/30 bg-white/5 hover:bg-white/10 text-white font-semibold text-sm">
+            How It Works
+          </a>
+        </div>
+        <p class="mt-4 text-xs text-slate-400">
+          Free to play • No purchase required • Resets daily at 12:00 AM PHT • Min withdrawal {{ min_withdrawal_units|php }} (GCash / Maya)
+        </p>
+      </div>
+
+      <div class="flex justify-center">
+        <div class="tc-card p-8 lg:p-10 w-full max-w-md text-center relative overflow-hidden">
+          <div class="text-xs uppercase tracking-widest text-violet-300 font-semibold mb-6">Tap Reward Rate</div>
+          <div class="mx-auto tap-coin !cursor-default">
+            <span class="text-5xl font-black text-navy-950">₱</span>
+            <span class="text-xs font-extrabold tracking-widest text-amber-950 mt-1">TAPCASH</span>
+          </div>
+          <div class="mt-8 grid grid-cols-3 gap-3 text-center">
+            <div class="p-3 rounded-xl bg-white/5 border border-white/10">
+              <div class="text-gold-400 font-bold text-sm">{{ tap_reward_units|php_exact }}</div>
+              <div class="text-[11px] text-slate-400">Per Tap</div>
+            </div>
+            <div class="p-3 rounded-xl bg-white/5 border border-white/10">
+              <div class="text-white font-bold text-sm">{{ "{:,}".format(daily_tap_limit) }}</div>
+              <div class="text-[11px] text-slate-400">Daily Cap</div>
+            </div>
+            <div class="p-3 rounded-xl bg-white/5 border border-white/10">
+              <div class="text-emerald-400 font-bold text-sm">{{ min_withdrawal_units|php }}</div>
+              <div class="text-[11px] text-slate-400">Min Payout</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pillars -->
+    <section class="max-w-7xl mx-auto px-4 lg:px-8 pb-20">
+      <div class="grid md:grid-cols-3 gap-6">
+        <div class="tc-card tc-card-hover p-6">
+          <div class="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-gold-400 mb-4">
+            <i data-lucide="scale" class="w-5 h-5"></i>
+          </div>
+          <h3 class="text-white font-bold text-lg">Server-Verified Ledger</h3>
+          <p class="mt-2 text-sm text-slate-300 leading-relaxed">
+            Every reward unit (1 unit = ₱0.0001) is credited atomically through a double-entry immutable ledger. Zero client-side balance tampering.
+          </p>
+        </div>
+        <div class="tc-card tc-card-hover p-6">
+          <div class="w-11 h-11 rounded-xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center text-violet-300 mb-4">
+            <i data-lucide="users" class="w-5 h-5"></i>
+          </div>
+          <h3 class="text-white font-bold text-lg">One-Level Referral Bonuses</h3>
+          <p class="mt-2 text-sm text-slate-300 leading-relaxed">
+            Earn {{ m1_reward_units|php }} when an invited friend reaches 1,000 valid taps and {{ m2_reward_units|php }} at 10,000 valid taps. Fair, transparent, zero MLM.
+          </p>
+        </div>
+        <div class="tc-card tc-card-hover p-6">
+          <div class="w-11 h-11 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-300 mb-4">
+            <i data-lucide="bot" class="w-5 h-5"></i>
+          </div>
+          <h3 class="text-white font-bold text-lg">Optional ClickerBots</h3>
+          <p class="mt-2 text-sm text-slate-300 leading-relaxed">
+            Authorized in-game automation packages that share your exact daily tap allowance and never interact with advertising placements.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Responsible disclosure callout -->
+    <section class="max-w-7xl mx-auto px-4 lg:px-8 pb-20">
+      <div class="tc-card p-6 lg:p-8 border-amber-500/30 bg-amber-500/5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h3 class="text-white font-bold">Responsible Earning & Transparency</h3>
+            <p class="text-sm text-slate-300 mt-1 max-w-3xl">
+              Earnings depend on verified valid activity and platform funding reserves. Advertising revenue is not guaranteed, and integrations are only activated with written provider policy approval. Withdrawals require manual review and GCash/Maya confirmation.
+            </p>
+          </div>
+          <a href="{{ url_for('public.disclosures') }}" class="shrink-0 px-4 py-2.5 rounded-xl border border-amber-400/40 text-amber-200 text-xs font-semibold hover:bg-amber-500/10">
+            Read Full Disclosures
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  {% include "public/_footer.html" %}
+</div>
+{% endblock %}

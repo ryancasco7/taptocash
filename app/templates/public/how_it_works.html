@@ -1,0 +1,11 @@
+{% extends "public/_policy_base.html" %}
+{% block page_heading %}How TapCash Works{% endblock %}
+{% block page_content %}
+<ol class="list-decimal list-inside space-y-3">
+  <li><strong class="text-white">Create a Free Account:</strong> Register with a unique username, email, and strong password. No purchase is required to earn.</li>
+  <li><strong class="text-white">Tap the Golden Coin:</strong> Each valid tap earns {{ tap_reward_units|php_exact }} (1 internal unit = ₱0.0001).</li>
+  <li><strong class="text-white">Daily Allowance:</strong> Up to {{ "{:,}".format(daily_tap_limit) }} valid taps per day, resetting every 12:00 AM Philippine Time (Asia/Manila).</li>
+  <li><strong class="text-white">Optional ClickerBots & Referrals:</strong> Optionally automate tapping within the exact same daily cap using official ClickerBots, or earn one-level referral milestone bonuses.</li>
+  <li><strong class="text-white">Request Withdrawals:</strong> Verify your email and withdraw starting at {{ min_withdrawal_units|php }} via GCash or Maya subject to administrator approval and payment confirmation.</li>
+</ol>
+{% endblock %}

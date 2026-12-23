@@ -1,0 +1,64 @@
+{% extends "admin_base.html" %}
+{% from "components/ui.html" import status_badge %}
+{% block title %}Admin Dashboard — TapCash{% endblock %}
+{% block page_title %}Operations & Financial Overview{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  <div class="tc-card p-5"><div class="text-xs text-slate-400">Total Users</div><div class="text-2xl font-black text-white mt-1">{{ "{:,}".format(overview.total_users) }}</div><div class="text-[11px] text-slate-400 mt-1">Today: {{ overview.active_today }} • Month: {{ overview.active_month }}</div></div>
+  <div class="tc-card p-5"><div class="text-xs text-slate-400">Valid / Rejected Taps</div><div class="text-2xl font-black text-gold-400 mt-1">{{ "{:,}".format(overview.total_valid_taps) }}</div><div class="text-[11px] text-rose-300 mt-1">Rejected: {{ "{:,}".format(overview.total_rejected_taps) }}</div></div>
+  <div class="tc-card p-5"><div class="text-xs text-slate-400">Rewards Issued</div><div class="text-2xl font-black text-violet-300 mt-1">{{ overview.total_rewards_issued_units|php }}</div><div class="text-[11px] text-slate-400 mt-1">Liabilities: {{ overview.outstanding_liabilities_units|php }}</div></div>
+  <div class="tc-card p-5"><div class="text-xs text-slate-400">Net Operating Result</div><div class="text-2xl font-black {{ 'text-emerald-400' if overview.net_operating_result_units >= 0 else 'text-rose-400' }} mt-1">{{ overview.net_operating_result_units|php }}</div><div class="text-[11px] text-slate-400 mt-1">Received Ads: {{ overview.received_ad_revenue_units|php }}</div></div>
+</div>
+
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6 text-xs">
+  <div class="tc-card p-4"><div class="text-slate-400">Pending Withdrawals</div><div class="text-lg font-bold text-amber-300 mt-1">{{ overview.pending_withdrawals_count }} ({{ overview.reserved_withdrawals_units|php }})</div></div>
+  <div class="tc-card p-4"><div class="text-slate-400">Paid Out Total</div><div class="text-lg font-bold text-emerald-400 mt-1">{{ overview.total_paid_out_units|php }} ({{ overview.paid_withdrawals_count }})</div></div>
+  <div class="tc-card p-4"><div class="text-slate-400">Bot Sales (Gross)</div><div class="text-lg font-bold text-cyan-300 mt-1">{{ overview.total_bot_sales_units|php }}</div></div>
+  <div class="tc-card p-4"><div class="text-slate-400">Ledger Integrity</div><div class="text-lg font-bold mt-1 {{ 'text-emerald-400' if overview.ledger_check.is_balanced else 'text-rose-400' }}">{{ 'BALANCED' if overview.ledger_check.is_balanced else 'MISMATCH!' }}</div></div>
+</div>
+
+<div class="grid lg:grid-cols-3 gap-6">
+  <div class="lg:col-span-2 tc-card p-5">
+    <h3 class="font-bold text-white text-sm mb-4">7-Day Platform Activity</h3>
+    <div class="h-64"><canvas id="adminChart"></canvas></div>
+  </div>
+  <div class="tc-card p-5">
+    <h3 class="font-bold text-white text-sm mb-3">Pending Withdrawals</h3>
+    <div class="space-y-2.5 text-xs">
+      {% for wd in recent_wds %}
+        <div class="p-3 rounded-lg bg-white/5 flex justify-between items-center">
+          <div><div class="font-mono text-white">{{ wd.reference_no }}</div><div class="text-slate-400">{{ wd.method_code|upper }} • {{ wd.account_number|mask_acct }}</div></div>
+          <div class="text-gold-400 font-bold">{{ wd.amount_units|php }}</div>
+        </div>
+      {% else %}
+        <p class="text-slate-400">No pending withdrawals.</p>
+      {% endfor %}
+    </div>
+    <a href="{{ url_for('admin.withdrawals') }}" class="block mt-4 text-xs text-gold-400 hover:underline">Manage Withdrawals →</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const c = document.getElementById('adminChart');
+  if (c && window.Chart) {
+    new Chart(c, {
+      type: 'line',
+      data: {
+        labels: {{ series|map(attribute='label')|list|tojson }},
+        datasets: [
+          { label: 'Manual Taps', data: {{ series|map(attribute='manual_taps')|list|tojson }}, borderColor: '#f5b700', backgroundColor: 'rgba(245,183,0,0.12)', tension: 0.3, fill: true },
+          { label: 'Bot Taps', data: {{ series|map(attribute='bot_taps')|list|tojson }}, borderColor: '#7c3aed', backgroundColor: 'rgba(124,58,237,0.12)', tension: 0.3, fill: true }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: '#cbd5e1' } } },
+        scales: { x: { ticks: { color: '#94a3b8' } }, y: { ticks: { color: '#94a3b8' }, beginAtZero: true } }
+      }
+    });
+  }
+</script>
+{% endblock %}

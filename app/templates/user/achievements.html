@@ -1,0 +1,34 @@
+{% extends "app_base.html" %}
+{% block title %}Achievements — TapCash{% endblock %}
+{% block page_title %}Achievements & Badges{% endblock %}
+
+{% block content %}
+<div class="tc-card p-5 mb-6 flex items-center justify-between">
+  <div>
+    <div class="text-xs text-slate-400">Your Progression</div>
+    <div class="text-2xl font-black text-white">Level {{ profile.level if profile else 1 }} <span class="text-sm font-semibold text-gold-400">• {{ "{:,}".format(profile.xp if profile else 0) }} XP</span></div>
+  </div>
+  <div class="text-sm font-bold text-violet-300">{{ unlocked|length }} / {{ achievements|length }} Unlocked</div>
+</div>
+
+<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+  {% for ach in achievements %}
+    {% set is_done = ach.id in unlocked %}
+    <div class="tc-card p-6 {{ 'border-gold-500/40' if is_done else 'opacity-65' }}">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-11 h-11 rounded-xl flex items-center justify-center {{ 'bg-gold-500/20 text-gold-400' if is_done else 'bg-white/5 text-slate-500' }}">
+          <i data-lucide="{{ ach.badge_icon }}" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="font-bold text-white text-sm">{{ ach.title }}</h3>
+          <div class="text-[11px] text-slate-400">+{{ ach.xp_reward }} XP badge</div>
+        </div>
+      </div>
+      <p class="text-xs text-slate-300">{{ ach.description }}</p>
+      <div class="mt-3 text-[11px] font-semibold {{ 'text-emerald-400' if is_done else 'text-slate-500' }}">
+        {{ 'Unlocked ' ~ unlocked[ach.id].unlocked_at|manila('%b %d, %Y') if is_done else 'Locked' }}
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

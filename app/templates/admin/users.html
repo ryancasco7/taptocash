@@ -1,0 +1,38 @@
+{% extends "admin_base.html" %}
+{% from "components/ui.html" import status_badge %}
+{% block title %}User Management — TapCash Admin{% endblock %}
+{% block page_title %}User Management{% endblock %}
+{% block content %}
+<form method="GET" class="tc-card p-4 mb-5 flex flex-wrap gap-3">
+  <input type="text" name="q" value="{{ q_text }}" placeholder="Search username, email, or referral code" class="flex-1 min-w-[220px] px-3.5 py-2 tc-input text-sm">
+  <select name="status" class="px-3 py-2 tc-input text-sm">
+    <option value="">All Statuses</option>
+    <option value="active" {{ 'selected' if status == 'active' }}>Active</option>
+    <option value="suspended" {{ 'selected' if status == 'suspended' }}>Suspended</option>
+    <option value="flagged" {{ 'selected' if status == 'flagged' }}>Flagged</option>
+  </select>
+  <button class="px-4 py-2 rounded-xl tc-btn-primary text-sm">Filter</button>
+</form>
+
+<div class="tc-card p-5 overflow-x-auto">
+  <table class="w-full text-sm text-left">
+    <thead class="text-xs text-slate-400 border-b border-white/10">
+      <tr><th class="py-2">User</th><th>Email</th><th>Role</th><th>Status</th><th>Balance</th><th>Risk</th><th>Joined</th><th class="text-right">Action</th></tr>
+    </thead>
+    <tbody class="divide-y divide-white/5">
+      {% for u in pagination.items %}
+        <tr>
+          <td class="py-2.5 font-semibold text-white">{{ u.username }}</td>
+          <td class="text-xs text-slate-400">{{ u.email }}</td>
+          <td class="text-xs text-violet-300">{{ u.role }}</td>
+          <td>{{ status_badge(u.status) }}</td>
+          <td class="text-xs font-mono text-gold-400">{{ u.wallet.available_balance_units|php_exact if u.wallet else '₱0.0000' }}</td>
+          <td class="text-xs font-bold {{ 'text-rose-400' if u.risk_score >= 40 else 'text-slate-300' }}">{{ u.risk_score }}</td>
+          <td class="text-xs text-slate-400">{{ u.created_at|manila('%b %d, %Y') }}</td>
+          <td class="text-right"><a href="{{ url_for('admin.user_detail', user_id=u.id) }}" class="text-xs text-gold-400 hover:underline">Inspect →</a></td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

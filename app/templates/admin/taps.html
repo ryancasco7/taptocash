@@ -1,0 +1,26 @@
+{% extends "admin_base.html" %}
+{% block title %}Tap Monitoring — TapCash Admin{% endblock %}
+{% block page_title %}Tap Monitoring (Aggregated Batches){% endblock %}
+{% block content %}
+<div class="tc-card p-5 mb-6 overflow-x-auto">
+  <h3 class="font-bold text-white text-sm mb-3">Latest Aggregated Tap Batches</h3>
+  <table class="w-full text-xs text-left">
+    <thead class="text-slate-400 border-b border-white/10"><tr><th class="py-2">Time</th><th>Source</th><th>Submitted</th><th>Accepted</th><th>Rejected</th><th>Reward</th><th>Reason</th></tr></thead>
+    <tbody class="divide-y divide-white/5">
+      {% for r in records %}
+        <tr>
+          <td class="py-2 text-slate-400">{{ r.created_at|manila }}</td>
+          <td class="uppercase font-semibold {{ 'text-violet-300' if r.source == 'bot' else 'text-gold-400' }}">{{ r.source }}</td>
+          <td>{{ r.submitted_taps }}</td>
+          <td class="text-emerald-400">{{ r.accepted_taps }}</td>
+          <td class="text-rose-400">{{ r.rejected_taps }}</td>
+          <td class="font-mono">{{ r.reward_units|php_exact }}</td>
+          <td class="text-slate-400">{{ r.rejection_reason or '—' }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" class="py-6 text-center text-slate-400">No tap batches recorded yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

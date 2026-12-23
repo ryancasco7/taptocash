@@ -1,0 +1,24 @@
+{% extends "admin_base.html" %}
+{% block title %}Missions — TapCash Admin{% endblock %}
+{% block page_title %}Mission Management (Budget-Capped){% endblock %}
+{% block content %}
+<div class="grid md:grid-cols-2 gap-4 mb-6">
+  {% for m in missions %}
+    <form method="POST" class="tc-card p-5 space-y-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="update">
+      <input type="hidden" name="mission_id" value="{{ m.id }}">
+      <div class="flex justify-between items-center">
+        <div><strong class="text-white">{{ m.title }}</strong> <span class="text-xs text-slate-400">({{ m.code }})</span></div>
+        <label class="text-xs text-slate-300 flex items-center gap-1.5"><input type="checkbox" name="is_active" {{ 'checked' if m.is_active }}> Active</label>
+      </div>
+      <div class="grid grid-cols-2 gap-2 text-xs">
+        <div><label class="text-slate-400 block mb-1">Reward (PHP)</label><input name="reward_php" value="{{ m.reward_units|php(4, False) }}" class="w-full px-2.5 py-1.5 tc-input"></div>
+        <div><label class="text-slate-400 block mb-1">Budget Cap (PHP)</label><input name="budget_php" value="{{ m.budget_units|php(2, False) }}" class="w-full px-2.5 py-1.5 tc-input"></div>
+      </div>
+      <div class="text-[11px] text-slate-400">Spent: {{ m.spent_units|php }} • Claims: {{ m.claims_count }}</div>
+      <button class="px-4 py-1.5 rounded-lg tc-btn-primary text-xs">Save</button>
+    </form>
+  {% endfor %}
+</div>
+{% endblock %}

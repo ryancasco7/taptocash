@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import flash_messages %}
+{% block title %}Log In — TapCash{% endblock %}
+{% block body %}
+<div class="min-h-screen flex items-center justify-center px-4 py-12">
+  <div class="w-full max-w-md tc-card p-8">
+    <div class="text-center mb-6">
+      <a href="{{ url_for('public.landing') }}" class="inline-flex items-center gap-2.5">
+        <img src="/static/icons/icon-192.png" class="w-10 h-10 rounded-xl" alt="TapCash">
+        <span class="text-2xl font-extrabold text-white">Tap<span class="text-gold-500">Cash</span></span>
+      </a>
+      <p class="text-sm text-slate-400 mt-2">Sign in to continue earning and playing.</p>
+    </div>
+
+    {{ flash_messages() }}
+
+    <form method="POST" class="space-y-4">
+      {{ form.hidden_tag() }}
+      <div>
+        <label class="block text-xs font-semibold text-slate-300 mb-1.5">{{ form.identifier.label.text }}</label>
+        {{ form.identifier(class="w-full px-3.5 py-2.5 tc-input text-sm", placeholder="you@example.com or username") }}
+      </div>
+      <div>
+        <div class="flex justify-between mb-1.5">
+          <label class="text-xs font-semibold text-slate-300">{{ form.password.label.text }}</label>
+          <a href="{{ url_for('auth.forgot_password') }}" class="text-xs text-violet-300 hover:text-violet-200">Forgot password?</a>
+        </div>
+        {{ form.password(class="w-full px-3.5 py-2.5 tc-input text-sm", placeholder="••••••••") }}
+      </div>
+      <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+        {{ form.remember_me(class="rounded border-slate-600 bg-navy-950 text-violet-600") }}
+        <span>{{ form.remember_me.label.text }}</span>
+      </label>
+      <button type="submit" class="w-full py-3 rounded-xl tc-btn-gold text-sm">Log In</button>
+    </form>
+
+    <p class="text-center text-xs text-slate-400 mt-6">
+      New to TapCash? <a href="{{ url_for('auth.register') }}" class="text-gold-400 font-semibold hover:underline">Create a free account</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

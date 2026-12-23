@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import flash_messages %}
+
+{% block body %}
+<div class="min-h-screen flex" x-data="{ menu: false }">
+  <aside class="hidden lg:flex lg:flex-col w-64 shrink-0 border-r border-amber-500/20 bg-[#080c1c] sticky top-0 h-screen">
+    <div class="px-5 py-5 border-b border-amber-500/20">
+      <a href="{{ url_for('admin.dashboard') }}" class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-navy-950 font-black">TC</div>
+        <div>
+          <div class="font-extrabold text-white leading-none">TapCash <span class="text-gold-400">Admin</span></div>
+          <div class="text-[11px] text-amber-300/80 uppercase tracking-wider mt-0.5">{{ current_user.role.replace('_', ' ') }}</div>
+        </div>
+      </a>
+    </div>
+
+    <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto text-sm">
+      {% set admin_nav = [
+        ('admin.dashboard', 'layout-dashboard', 'Dashboard', 'admin.dashboard'),
+        ('admin.users', 'users', 'User Management', 'users.view'),
+        ('admin.taps', 'activity', 'Tap Monitoring', 'taps.view'),
+        ('admin.wallets', 'wallet', 'Wallet Management', 'wallets.view'),
+        ('admin.withdrawals', 'banknote', 'Withdrawals', 'withdrawals.view'),
+        ('admin.bots', 'bot', 'ClickerBot Mgmt', 'bots.manage'),
+        ('admin.referrals', 'share-2', 'Referrals', 'referrals.view'),
+        ('admin.missions', 'target', 'Missions', 'missions.manage'),
+        ('admin.ads', 'megaphone', 'Advertising', 'ads.view'),
+        ('admin.finance', 'line-chart', 'Financial Reports', 'finance.view'),
+        ('admin.fraud', 'shield-alert', 'Fraud & Support', 'fraud.view'),
+        ('admin.settings', 'sliders', 'System Settings', '*'),
+        ('admin.admins', 'user-cog', 'Admin Users', '*'),
+        ('admin.audit_logs', 'scroll-text', 'Audit Logs', 'audit.view'),
+      ] %}
+      {% for endpoint, icon, label, perm in admin_nav %}
+        {% if has_permission(current_user, perm) %}
+          {% set active = (request.endpoint == endpoint) %}
+          <a href="{{ url_for(endpoint) }}"
+             class="flex items-center gap-3 px-3 py-2 rounded-xl font-medium transition {{ 'bg-amber-500/15 text-gold-400 border border-amber-500/30' if active else 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+            <i data-lucide="{{ icon }}" class="w-4 h-4"></i>
+            {{ label }}
+          </a>
+        {% endif %}
+      {% endfor %}
+
+      <div class="pt-3 mt-3 border-t border-white/10">
+        <a href="{{ url_for('user.dashboard') }}" class="flex items-center gap-3 px-3 py-2 rounded-xl text-slate-300 hover:bg-white/5">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to User App
+        </a>
+      </div>
+    </nav>
+
+    <div class="p-4 border-t border-white/10">
+      <form method="POST" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="w-full py-2 rounded-xl bg-white/5 text-xs font-semibold text-slate-200 hover:bg-white/10">Sign Out</button>
+      </form>
+    </div>
+  </aside>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <header class="sticky top-0 z-30 border-b border-amber-500/20 bg-navy-950/90 backdrop-blur-xl px-4 lg:px-8 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <button @click="menu = !menu" class="lg:hidden p-2 rounded-lg text-slate-200 hover:bg-white/10">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <h1 class="text-base lg:text-lg font-bold text-white">{% block page_title %}Admin Dashboard{% endblock %}</h1>
+      </div>
+      <div class="flex items-center gap-3 text-xs">
+        <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-semibold">
+          MFA {{ 'Verified' if current_user.mfa_enabled else 'Dev Mode' }}
+        </span>
+        <span class="text-slate-300 hidden sm:inline">{{ current_user.username }}</span>
+      </div>
+    </header>
+
+    <main class="flex-1 px-4 lg:px-8 py-6 max-w-7xl w-full mx-auto">
+      {{ flash_messages() }}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}

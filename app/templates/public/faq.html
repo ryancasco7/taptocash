@@ -1,0 +1,11 @@
+{% extends "public/_policy_base.html" %}
+{% block page_heading %}Frequently Asked Questions{% endblock %}
+{% block page_content %}
+<div class="space-y-4">
+  <div><h3 class="text-white font-bold">Do I need to pay to earn?</h3><p>No. TapCash is completely free to use. ClickerBot purchases are optional.</p></div>
+  <div><h3 class="text-white font-bold">How much is each tap worth?</h3><p>1 valid tap = 1 internal reward unit = ₱0.0001. 10,000 taps = ₱1.00. Daily limit: {{ "{:,}".format(daily_tap_limit) }} taps.</p></div>
+  <div><h3 class="text-white font-bold">What is the minimum withdrawal?</h3><p>{{ min_withdrawal_units|php }}, available via GCash and Maya after email verification and administrator review.</p></div>
+  <div><h3 class="text-white font-bold">Can ClickerBots bypass the daily limit or click ads?</h3><p>No. Bots share the exact same daily tap allowance and never interact with advertising placements.</p></div>
+  <div><h3 class="text-white font-bold">Do offline taps count as earnings?</h3><p>No. Real earnings require an authenticated online session verified by the backend.</p></div>
+</div>
+{% endblock %}

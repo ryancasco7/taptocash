@@ -1,0 +1,99 @@
+{% extends "app_base.html" %}
+{% block title %}Tap Game — TapCash{% endblock %}
+{% block page_title %}Tap-to-Earn Arena{% endblock %}
+
+{% block content %}
+{% if rewards_paused %}
+  <div class="mb-5 p-4 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-200 text-sm">
+    New reward credits are temporarily paused by administration pending reserve replenishment. Existing wallet balances remain intact in the ledger.
+  </div>
+{% endif %}
+
+<div class="grid lg:grid-cols-3 gap-6">
+  <!-- Main Coin Stage -->
+  <div class="lg:col-span-2 tc-card p-6 lg:p-10 flex flex-col items-center text-center">
+    <div class="w-full flex flex-wrap items-center justify-between gap-2 mb-6">
+      <div id="tap-status-badge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium border bg-blue-500/15 text-blue-300 border-blue-500/30">
+        Initializing secure session...
+      </div>
+      <div class="flex items-center gap-2 text-xs text-slate-300">
+        <span id="stat-level" class="px-2.5 py-1 rounded-full bg-violet-500/20 text-violet-200 font-semibold">Level {{ state.level }}</span>
+        <span id="stat-xp" class="text-slate-400">{{ "{:,}".format(state.xp) }} XP</span>
+      </div>
+    </div>
+
+    <div class="mb-4">
+      <div class="text-xs uppercase tracking-widest text-slate-400">Available Wallet Balance</div>
+      <div id="stat-wallet-balance" class="text-3xl lg:text-5xl font-black text-gold-400 glow-gold mt-1">
+        {{ state.wallet_available_units|php_exact }}
+      </div>
+      <div id="pending-sync-label" class="hidden text-xs text-violet-300 mt-1">Verifying taps...</div>
+    </div>
+
+    <div id="coin-stage" class="coin-stage relative my-8 flex items-center justify-center w-72 h-72">
+      <button id="tap-coin-btn" type="button" class="tap-coin focus:outline-none" aria-label="Tap golden coin to earn">
+        <span class="text-6xl font-black text-navy-950 leading-none">₱</span>
+        <span class="text-xs font-extrabold tracking-widest text-amber-950 mt-2">TAP ME</span>
+      </button>
+    </div>
+
+    <div class="w-full max-w-md mt-2">
+      <div class="flex justify-between text-xs text-slate-300 mb-1.5">
+        <span>Daily Allowance Progress</span>
+        <span><strong id="stat-today-taps">{{ "{:,}".format(state.today_valid_taps) }}</strong> / <span id="stat-daily-limit">{{ "{:,}".format(state.daily_tap_limit) }}</span> (<span id="stat-progress-pct">{{ state.daily_progress_pct }}%</span>)</span>
+      </div>
+      <div class="w-full h-3 rounded-full bg-navy-950 border border-white/10 overflow-hidden">
+        <div id="daily-progress-bar" class="h-full bg-gradient-to-r from-violet-500 via-blue-500 to-amber-400 transition-all duration-300" style="width: {{ state.daily_progress_pct }}%"></div>
+      </div>
+      <p class="text-[11px] text-slate-400 mt-2">
+        Reward per valid tap: {{ state.reward_per_tap_units|php_exact }} • Daily reset: 12:00 AM Philippine Time (Asia/Manila)
+      </p>
+    </div>
+  </div>
+
+  <!-- Right Stats Panel -->
+  <div class="space-y-4">
+    <div class="tc-card p-5 space-y-3">
+      <h3 class="font-bold text-white text-sm">Session Metrics</h3>
+      <div class="flex justify-between text-sm"><span class="text-slate-400">Today's Earnings</span><span id="stat-today-earnings" class="font-bold text-emerald-400">{{ state.today_earnings_units|php_exact }}</span></div>
+      <div class="flex justify-between text-sm"><span class="text-slate-400">Remaining Today</span><span id="stat-remaining-taps" class="font-bold text-white">{{ "{:,}".format(state.remaining_daily_allowance) }}</span></div>
+      <div class="flex justify-between text-sm"><span class="text-slate-400">Total Lifetime Taps</span><span id="stat-lifetime-taps" class="font-bold text-white">{{ "{:,}".format(state.lifetime_taps) }}</span></div>
+      <div class="flex justify-between text-sm"><span class="text-slate-400">Bot Taps Today</span><span id="stat-bot-today" class="font-bold text-violet-300">{{ "{:,}".format(state.today_bot_taps) }}</span></div>
+      <div class="flex justify-between text-sm"><span class="text-slate-400">Achievements</span><span class="font-bold text-gold-400">{{ unlocked_count }}</span></div>
+    </div>
+
+    <div class="tc-card p-5">
+      <h3 class="font-bold text-white text-sm mb-2">Active ClickerBot</h3>
+      {% if state.active_bot %}
+        <div class="text-sm font-bold text-emerald-300">{{ state.active_bot.name }}</div>
+        <div class="text-xs text-slate-400 mt-1">{{ state.active_bot.taps_per_second }} taps/sec • {{ 'Permanent License' if state.active_bot.is_permanent else 'Expires ' ~ state.active_bot.expires_at[:10] }}</div>
+        <form method="POST" action="{{ url_for('user.bot_sync') }}" class="mt-3">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="w-full py-2 rounded-xl tc-btn-primary text-xs">Sync Authorized Bot Taps</button>
+        </form>
+      {% else %}
+        <p class="text-xs text-slate-400">No active bot. You can earn freely by tapping manually or explore optional ClickerBots.</p>
+        <a href="{{ url_for('user.bot_shop') }}" class="block text-center mt-3 py-2 rounded-xl border border-violet-500/30 bg-violet-500/10 text-violet-200 text-xs font-semibold hover:bg-violet-500/20">Browse ClickerBots</a>
+      {% endif %}
+    </div>
+
+    {% if approved_ads %}
+      <div class="tc-card p-4 border-white/10">
+        <div class="text-[10px] uppercase tracking-wider text-slate-500 mb-2">Policy-Approved Sponsor Placement</div>
+        {% for ad in approved_ads %}
+          <div class="p-3 rounded-lg bg-white/5 text-xs text-slate-300">{{ ad.name }} ({{ ad.placement_type }})</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/game.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    window.tapGame = new TapCashGameEngine({{ state|tojson }});
+  });
+</script>
+{% endblock %}

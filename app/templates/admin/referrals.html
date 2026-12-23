@@ -1,0 +1,25 @@
+{% extends "admin_base.html" %}
+{% from "components/ui.html" import status_badge %}
+{% block title %}Referrals — TapCash Admin{% endblock %}
+{% block page_title %}Referral Management{% endblock %}
+{% block content %}
+<div class="tc-card p-5 overflow-x-auto">
+  <table class="w-full text-xs text-left">
+    <thead class="text-slate-400 border-b border-white/10"><tr><th class="py-2">Referrer</th><th>Referred User</th><th>Code Used</th><th>Status</th><th>Milestones</th><th class="text-right">Rewarded</th></tr></thead>
+    <tbody class="divide-y divide-white/5">
+      {% for r in referrals %}
+        <tr>
+          <td class="py-2 font-semibold text-white">{{ r.referrer.username }}</td>
+          <td class="text-slate-300">{{ r.referred_user.username }}</td>
+          <td class="font-mono text-gold-400">{{ r.referral_code_used }}</td>
+          <td>{{ status_badge(r.status) }}</td>
+          <td>{% for ms in r.milestones %}<span class="mr-1 px-2 py-0.5 rounded bg-white/5">M{{ ms.milestone_number }}:{{ ms.status }}</span>{% endfor %}</td>
+          <td class="text-right font-mono text-emerald-400">{{ r.total_rewarded_units|php }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="py-6 text-center text-slate-400">No referral records yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

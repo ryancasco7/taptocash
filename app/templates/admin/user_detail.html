@@ -1,0 +1,71 @@
+{% extends "admin_base.html" %}
+{% from "components/ui.html" import status_badge %}
+{% block title %}{{ user.username }} — TapCash Admin{% endblock %}
+{% block page_title %}User Inspection: {{ user.username }}{% endblock %}
+{% block content %}
+<div class="grid lg:grid-cols-3 gap-6 mb-6">
+  <div class="tc-card p-5 space-y-2 text-sm">
+    <div class="flex justify-between"><span class="text-slate-400">Status</span>{{ status_badge(user.status) }}</div>
+    <div class="flex justify-between"><span class="text-slate-400">Email</span><span class="text-white">{{ user.email }}</span></div>
+    <div class="flex justify-between"><span class="text-slate-400">Verified</span><span class="text-white">{{ 'Yes' if user.email_verified else 'No' }}</span></div>
+    <div class="flex justify-between"><span class="text-slate-400">Referral Code</span><span class="font-mono text-gold-400">{{ user.referral_code }}</span></div>
+    <div class="flex justify-between"><span class="text-slate-400">Risk Score</span><span class="font-bold text-white">{{ user.risk_score }}</span></div>
+    <div class="flex justify-between"><span class="text-slate-400">Ledger Reconciled</span><span class="{{ 'text-emerald-400' if reconciliation.is_balanced else 'text-rose-400' }} font-bold">{{ 'YES' if reconciliation.is_balanced else 'NO' }}</span></div>
+    {% if has_permission(current_user, 'users.suspend') %}
+      <form method="POST" action="{{ url_for('admin.user_status', user_id=user.id) }}" class="pt-3 border-t border-white/10 space-y-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <select name="status" class="w-full px-3 py-2 tc-input text-xs">
+          <option value="active">Active</option>
+          <option value="suspended">Suspended</option>
+          <option value="flagged">Flagged</option>
+        </select>
+        <input name="reason" placeholder="Audit reason" class="w-full px-3 py-2 tc-input text-xs">
+        <button class="w-full py-2 rounded-lg tc-btn-primary text-xs">Update Status</button>
+      </form>
+    {% endif %}
+  </div>
+
+  <div class="tc-card p-5 space-y-2 text-sm">
+    <h3 class="font-bold text-white mb-2">Wallet (PHP)</h3>
+    <div class="flex justify-between"><span class="text-slate-400">Available</span><span class="font-mono text-gold-400">{{ user.wallet.available_balance_units|php_exact if user.wallet else '₱0.0000' }}</span></div>
+    <div class="flex justify-between"><span class="text-slate-400">Reserved</span><span class="font-mono text-cyan-300">{{ user.wallet.reserved_balance_units|php_exact if user.wallet else '₱0.0000' }}</span></div>
+    <div class="flex justify-between"><span class="text-slate-400">Withdrawn</span><span class="font-mono text-emerald-400">{{ user.wallet.total_withdrawn_units|php if user.wallet else '₱0.00' }}</span></div>
+    <div class="flex justify-between"><span class="text-slate-400">Lifetime Taps</span><span class="text-white">{{ "{:,}".format(user.profile.lifetime_taps if user.profile else 0) }}</span></div>
+    {% if has_permission(current_user, 'wallets.adjust') %}
+      <form method="POST" action="{{ url_for('admin.wallet_adjust', user_id=user.id) }}" class="pt-3 border-t border-white/10 space-y-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="grid grid-cols-2 gap-2">
+          <select name="direction" class="px-2 py-2 tc-input text-xs"><option value="credit">Credit (+)</option><option value="debit">Debit (-)</option></select>
+          <input name="amount_php" placeholder="PHP e.g. 5.00" class="px-2 py-2 tc-input text-xs" required>
+        </div>
+        <input name="reason" placeholder="Required audit reason" class="w-full px-3 py-2 tc-input text-xs" required>
+        <button class="w-full py-2 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-200 text-xs font-semibold">Record Audited Adjustment</button>
+      </form>
+    {% endif %}
+  </div>
+
+  <div class="tc-card p-5 text-xs">
+    <h3 class="font-bold text-white text-sm mb-3">Fraud Flags ({{ flags|length }})</h3>
+    {% for f in flags %}
+      <div class="p-2.5 rounded-lg bg-white/5 mb-2">
+        <div class="flex justify-between"><strong class="text-white">{{ f.flag_type }}</strong>{{ status_badge(f.severity) }}</div>
+        <p class="text-slate-400 mt-1">{{ f.details }}</p>
+      </div>
+    {% else %}
+      <p class="text-slate-400">No flags recorded.</p>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="tc-card p-5 overflow-x-auto">
+  <h3 class="font-bold text-white text-sm mb-3">Recent Transactions</h3>
+  <table class="w-full text-xs text-left">
+    <thead class="text-slate-400 border-b border-white/10"><tr><th class="py-2">Ref</th><th>Type</th><th>Description</th><th>Status</th><th class="text-right">Amount</th></tr></thead>
+    <tbody class="divide-y divide-white/5">
+      {% for tx in transactions %}
+        <tr><td class="py-2 font-mono">{{ tx.reference_no }}</td><td>{{ tx.tx_type }}</td><td class="text-slate-400">{{ tx.description }}</td><td>{{ status_badge(tx.status) }}</td><td class="text-right font-mono text-gold-400">{{ tx.amount_units|php_exact }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

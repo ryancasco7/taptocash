@@ -1,0 +1,43 @@
+{% extends "admin_base.html" %}
+{% block title %}Financial Management — TapCash Admin{% endblock %}
+{% block page_title %}Financial Management & Exports{% endblock %}
+{% block content %}
+<div class="flex flex-wrap gap-3 mb-5">
+  <a href="{{ url_for('admin.finance_export_csv') }}" class="px-4 py-2 rounded-xl border border-white/15 bg-white/5 text-xs font-semibold text-white hover:bg-white/10">Export Transactions CSV</a>
+  <a href="{{ url_for('admin.finance_export_excel') }}" class="px-4 py-2 rounded-xl tc-btn-gold text-xs">Export Financial Excel (.xlsx)</a>
+</div>
+
+<div class="grid md:grid-cols-3 gap-4 mb-6 text-xs">
+  <div class="tc-card p-5 space-y-2">
+    <h3 class="font-bold text-white text-sm">Revenue (Received Only)</h3>
+    <div class="flex justify-between"><span class="text-slate-400">Received Ad Revenue</span><span class="text-emerald-400 font-bold">{{ overview.received_ad_revenue_units|php }}</span></div>
+    <div class="flex justify-between"><span class="text-slate-400">Finalized Ad Revenue</span><span>{{ overview.finalized_ad_revenue_units|php }}</span></div>
+    <div class="flex justify-between"><span class="text-slate-400">Bot Sales (Gross, Non-Profit)</span><span class="text-cyan-300">{{ overview.total_bot_sales_units|php }}</span></div>
+  </div>
+  <div class="tc-card p-5 space-y-2">
+    <h3 class="font-bold text-white text-sm">Expenses & Rewards</h3>
+    <div class="flex justify-between"><span class="text-slate-400">Tap Rewards</span><span>{{ overview.tap_rewards_units|php_exact }}</span></div>
+    <div class="flex justify-between"><span class="text-slate-400">Referral Rewards</span><span>{{ overview.referral_rewards_units|php }}</span></div>
+    <div class="flex justify-between"><span class="text-slate-400">Mission Rewards</span><span>{{ overview.mission_rewards_units|php }}</span></div>
+    <div class="flex justify-between"><span class="text-slate-400">Fees + Operating Exp.</span><span>{{ (overview.payment_fees_units + overview.operating_expenses_units)|php }}</span></div>
+  </div>
+  <div class="tc-card p-5 space-y-2">
+    <h3 class="font-bold text-white text-sm">Liabilities & Reserve</h3>
+    <div class="flex justify-between"><span class="text-slate-400">Available User Balances</span><span class="text-gold-400">{{ overview.available_user_balances_units|php }}</span></div>
+    <div class="flex justify-between"><span class="text-slate-400">Reserved Withdrawals</span><span>{{ overview.reserved_withdrawals_units|php }}</span></div>
+    <div class="flex justify-between"><span class="text-slate-400">Available Payout Reserve</span><span class="text-emerald-400">{{ overview.available_payout_reserve_units|php }}</span></div>
+    <div class="flex justify-between border-t border-white/10 pt-2 font-bold"><span>Net Operating Result</span><span class="{{ 'text-emerald-400' if overview.net_operating_result_units >= 0 else 'text-rose-400' }}">{{ overview.net_operating_result_units|php }}</span></div>
+  </div>
+</div>
+
+<div class="tc-card p-5">
+  <h3 class="font-bold text-white text-sm mb-3">Create Global Reward Budget</h3>
+  <form method="POST" class="flex flex-wrap gap-3 text-xs">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input name="name" placeholder="Budget Name" class="px-3 py-2 tc-input flex-1" required>
+    <input name="allocated_php" placeholder="Allocated PHP" class="px-3 py-2 tc-input w-36" required>
+    <input name="reserve_floor_php" placeholder="Reserve Floor PHP" class="px-3 py-2 tc-input w-36" value="0">
+    <button class="px-4 py-2 rounded-lg tc-btn-primary">Create Budget</button>
+  </form>
+</div>
+{% endblock %}

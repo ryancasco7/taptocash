@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="min-h-screen flex items-center justify-center px-4">
+  <div class="tc-card p-8 max-w-md w-full text-center">
+    <div class="text-5xl font-black text-gold-400">{{ code }}</div>
+    <h1 class="text-xl font-bold text-white mt-3">{{ title }}</h1>
+    <p class="text-sm text-slate-300 mt-2">{{ message }}</p>
+    <a href="{{ url_for('public.landing') }}" class="inline-block mt-6 px-5 py-2.5 rounded-xl tc-btn-primary text-sm">Return Home</a>
+  </div>
+</div>
+{% endblock %}

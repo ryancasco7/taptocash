@@ -1,0 +1,156 @@
+{% extends "app_base.html" %}
+{% from "components/ui.html" import status_badge %}
+{% block title %}Dashboard — TapCash{% endblock %}
+{% block page_title %}Welcome back, {{ current_user.username }}{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  <div class="tc-card p-5">
+    <div class="text-xs text-slate-400">Available Balance</div>
+    <div class="text-xl lg:text-2xl font-extrabold text-gold-400 mt-1">{{ wallet.available_balance_units|php_exact }}</div>
+    <div class="text-[11px] text-slate-400 mt-1">Reserved: {{ wallet.reserved_balance_units|php }}</div>
+  </div>
+  <div class="tc-card p-5">
+    <div class="text-xs text-slate-400">Today's Valid Taps</div>
+    <div class="text-xl lg:text-2xl font-extrabold text-white mt-1">{{ "{:,}".format(state.today_valid_taps) }}</div>
+    <div class="text-[11px] text-slate-400 mt-1">Limit: {{ "{:,}".format(state.daily_tap_limit) }} / day</div>
+  </div>
+  <div class="tc-card p-5">
+    <div class="text-xs text-slate-400">Lifetime Earnings</div>
+    <div class="text-xl lg:text-2xl font-extrabold text-emerald-400 mt-1">{{ wallet.lifetime_earnings_units|php }}</div>
+    <div class="text-[11px] text-slate-400 mt-1">Taps: {{ "{:,}".format(state.lifetime_taps) }}</div>
+  </div>
+  <div class="tc-card p-5">
+    <div class="text-xs text-slate-400">Level & Streak</div>
+    <div class="text-xl lg:text-2xl font-extrabold text-violet-300 mt-1">Lv. {{ state.level }}</div>
+    <div class="text-[11px] text-slate-400 mt-1">{{ state.streak_days }}-day streak • {{ unlocked_count }} badges</div>
+  </div>
+</div>
+
+<!-- Quick CTA Banner -->
+<div class="tc-card p-6 mb-6 bg-gradient-to-r from-violet-900/50 via-navy-800 to-blue-900/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+  <div>
+    <h2 class="text-lg font-bold text-white">Ready to earn today's allowance?</h2>
+    <p class="text-sm text-slate-300 mt-1">
+      You have <strong class="text-gold-400">{{ "{:,}".format(state.remaining_daily_allowance) }}</strong> valid taps remaining before 12:00 AM PHT reset.
+    </p>
+  </div>
+  <div class="flex gap-3">
+    <a href="{{ url_for('user.game') }}" class="px-5 py-2.5 rounded-xl tc-btn-gold text-sm flex items-center gap-2">
+      <i data-lucide="coins" class="w-4 h-4"></i> Open Tap Game
+    </a>
+    <a href="{{ url_for('user.withdraw') }}" class="px-4 py-2.5 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-sm font-semibold text-white">
+      Withdraw
+    </a>
+  </div>
+</div>
+
+<div class="grid lg:grid-cols-3 gap-6">
+  <!-- Chart -->
+  <div class="lg:col-span-2 tc-card p-5">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="font-bold text-white text-sm">7-Day Valid Tap Activity</h3>
+      <span class="text-xs text-slate-400">Asia/Manila</span>
+    </div>
+    <div class="h-56">
+      <canvas id="tapChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Active Bot + Missions -->
+  <div class="space-y-5">
+    <div class="tc-card p-5">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="font-bold text-white text-sm">ClickerBot Status</h3>
+        <a href="{{ url_for('user.bot_shop') }}" class="text-xs text-violet-300 hover:underline">Shop</a>
+      </div>
+      {% if state.active_bot %}
+        <div class="text-emerald-300 font-bold text-sm">{{ state.active_bot.name }}</div>
+        <div class="text-xs text-slate-400 mt-1">{{ state.active_bot.taps_per_second }} tap/sec • {{ 'Permanent' if state.active_bot.is_permanent else 'Active subscription' }}</div>
+        <a href="{{ url_for('user.my_bots') }}" class="inline-block mt-3 text-xs font-semibold text-gold-400 hover:underline">Manage Bot →</a>
+      {% else %}
+        <p class="text-xs text-slate-400">No active ClickerBot. Manual tapping is always free!</p>
+        <a href="{{ url_for('user.bot_shop') }}" class="inline-block mt-3 text-xs font-semibold text-violet-300 hover:underline">Explore Official Bots →</a>
+      {% endif %}
+    </div>
+
+    <div class="tc-card p-5">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-bold text-white text-sm">Referral Snapshot</h3>
+        <a href="{{ url_for('user.referrals') }}" class="text-xs text-violet-300 hover:underline">View</a>
+      </div>
+      <div class="grid grid-cols-2 gap-3 text-center text-xs">
+        <div class="p-2.5 rounded-xl bg-white/5">
+          <div class="font-bold text-white text-base">{{ ref_summary.total_invited }}</div>
+          <div class="text-slate-400">Invited</div>
+        </div>
+        <div class="p-2.5 rounded-xl bg-white/5">
+          <div class="font-bold text-emerald-400 text-base">{{ ref_summary.confirmed_units|php }}</div>
+          <div class="text-slate-400">Earned</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent transactions -->
+<div class="tc-card p-5 mt-6">
+  <div class="flex items-center justify-between mb-4">
+    <h3 class="font-bold text-white text-sm">Recent Ledger Transactions</h3>
+    <a href="{{ url_for('user.transactions') }}" class="text-xs text-violet-300 hover:underline">View All</a>
+  </div>
+  {% if recent_txs %}
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm text-left">
+        <thead class="text-xs text-slate-400 border-b border-white/10">
+          <tr><th class="py-2">Reference</th><th>Type</th><th>Description</th><th>Status</th><th class="text-right">Amount</th></tr>
+        </thead>
+        <tbody class="divide-y divide-white/5">
+          {% for tx in recent_txs %}
+            <tr>
+              <td class="py-2.5 font-mono text-xs text-slate-300">{{ tx.reference_no }}</td>
+              <td class="text-xs text-slate-300">{{ tx.tx_type }}</td>
+              <td class="text-xs text-slate-400">{{ tx.description }}</td>
+              <td>{{ status_badge(tx.status) }}</td>
+              <td class="text-right font-mono text-xs font-bold text-gold-400">{{ tx.amount_units|php_exact }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-sm text-slate-400 py-4 text-center">No transactions yet. Start tapping to earn your first reward!</p>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const ctx = document.getElementById('tapChart');
+  if (ctx && window.Chart) {
+    new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: {{ chart_labels|tojson }},
+        datasets: [{
+          label: 'Valid Taps',
+          data: {{ chart_taps|tojson }},
+          backgroundColor: 'rgba(124, 58, 237, 0.7)',
+          borderColor: '#f5b700',
+          borderWidth: 1,
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: '#94a3b8' }, grid: { display: false } },
+          y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.06)' }, beginAtZero: true }
+        }
+      }
+    });
+  }
+</script>
+{% endblock %}

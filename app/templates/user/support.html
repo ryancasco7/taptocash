@@ -1,0 +1,55 @@
+{% extends "app_base.html" %}
+{% from "components/ui.html" import status_badge %}
+{% block title %}Support — TapCash{% endblock %}
+{% block page_title %}Help Center & Support{% endblock %}
+
+{% block content %}
+<div class="grid lg:grid-cols-2 gap-6">
+  <div class="tc-card p-6">
+    <h2 class="font-bold text-white mb-4">Submit a Support Ticket</h2>
+    <form method="POST" class="space-y-4">
+      {{ form.hidden_tag() }}
+      <div>
+        <label class="block text-xs font-semibold text-slate-300 mb-1">{{ form.email.label.text }}</label>
+        {{ form.email(class="w-full px-3.5 py-2.5 tc-input text-sm") }}
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-300 mb-1">{{ form.category.label.text }}</label>
+        {{ form.category(class="w-full px-3.5 py-2.5 tc-input text-sm") }}
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-300 mb-1">{{ form.subject.label.text }}</label>
+        {{ form.subject(class="w-full px-3.5 py-2.5 tc-input text-sm") }}
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-300 mb-1">{{ form.message.label.text }}</label>
+        {{ form.message(class="w-full px-3.5 py-2.5 tc-input text-sm", rows="4") }}
+      </div>
+      <button class="px-5 py-2.5 rounded-xl tc-btn-gold text-sm">Submit Ticket</button>
+    </form>
+  </div>
+
+  <div class="tc-card p-6">
+    <h2 class="font-bold text-white mb-4">Your Tickets</h2>
+    <div class="space-y-3">
+      {% for t in tickets %}
+        <div class="p-4 rounded-xl bg-white/5 border border-white/10">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono text-xs text-gold-400">{{ t.reference_no }}</span>
+            {{ status_badge(t.status) }}
+          </div>
+          <div class="font-semibold text-white text-sm mt-1">{{ t.subject }}</div>
+          <p class="text-xs text-slate-400 mt-1">{{ t.message }}</p>
+          {% if t.admin_reply %}
+            <div class="mt-2 p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-200">
+              <strong>Support Reply:</strong> {{ t.admin_reply }}
+            </div>
+          {% endif %}
+        </div>
+      {% else %}
+        <p class="text-sm text-slate-400">No support tickets submitted yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

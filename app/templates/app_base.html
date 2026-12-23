@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import flash_messages %}
+
+{% block body %}
+<div class="min-h-screen flex" x-data="{ mobileMenu: false }">
+  <!-- Desktop Sidebar -->
+  <aside class="hidden lg:flex lg:flex-col w-64 shrink-0 border-r border-violet-500/15 bg-navy-900/90 sticky top-0 h-screen">
+    <div class="px-5 py-5 border-b border-violet-500/15">
+      <a href="{{ url_for('user.dashboard') }}" class="flex items-center gap-3">
+        <img src="/static/icons/icon-192.png" class="w-9 h-9 rounded-xl shadow-lg shadow-amber-500/20" alt="TapCash">
+        <div>
+          <div class="font-extrabold text-lg tracking-tight text-white leading-none">Tap<span class="text-gold-500">Cash</span></div>
+          <div class="text-[11px] text-slate-400 tracking-wide">Tap. Earn. Play.</div>
+        </div>
+      </a>
+    </div>
+
+    <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto text-sm">
+      {% set nav = [
+        ('user.dashboard', 'layout-dashboard', 'Dashboard'),
+        ('user.game', 'coins', 'Tap Game'),
+        ('user.wallet', 'wallet', 'Wallet'),
+        ('user.transactions', 'receipt', 'Transactions'),
+        ('user.withdraw', 'banknote', 'Withdraw'),
+        ('user.bot_shop', 'bot', 'ClickerBot Shop'),
+        ('user.my_bots', 'cpu', 'My Bots'),
+        ('user.referrals', 'users', 'Referrals'),
+        ('user.missions', 'target', 'Missions'),
+        ('user.achievements', 'award', 'Achievements'),
+        ('user.notifications', 'bell', 'Notifications'),
+        ('user.profile', 'user-circle', 'Profile'),
+        ('user.settings', 'settings', 'Settings'),
+        ('user.support', 'life-buoy', 'Support'),
+      ] %}
+      {% for endpoint, icon, label in nav %}
+        {% set active = (request.endpoint == endpoint) %}
+        <a href="{{ url_for(endpoint) }}"
+           class="flex items-center justify-between px-3 py-2.5 rounded-xl font-medium transition {{ 'bg-gradient-to-r from-violet-600/30 to-blue-600/20 text-white border border-violet-500/30' if active else 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+          <span class="flex items-center gap-3">
+            <i data-lucide="{{ icon }}" class="w-4 h-4 {{ 'text-gold-400' if active else 'text-slate-400' }}"></i>
+            {{ label }}
+          </span>
+          {% if endpoint == 'user.notifications' and unread_notifications > 0 %}
+            <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-gold-500 text-navy-950">{{ unread_notifications }}</span>
+          {% endif %}
+        </a>
+      {% endfor %}
+
+      {% if current_user.is_admin %}
+        <div class="pt-3 mt-3 border-t border-violet-500/15">
+          <a href="{{ url_for('admin.dashboard') }}"
+             class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-semibold text-gold-400 bg-gold-500/10 border border-gold-500/25 hover:bg-gold-500/20">
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+            Admin Console
+          </a>
+        </div>
+      {% endif %}
+    </nav>
+
+    <div class="p-4 border-t border-violet-500/15">
+      <button data-pwa-install class="hidden w-full mb-2 px-3 py-2 rounded-xl text-xs font-semibold bg-violet-600/20 border border-violet-500/30 text-violet-200 hover:bg-violet-600/30">
+        Install TapCash App
+      </button>
+      <form method="POST" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/5 border border-white/10">
+          <i data-lucide="log-out" class="w-4 h-4"></i> Sign Out
+        </button>
+      </form>
+    </div>
+  </aside>
+
+  <!-- Main Column -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 border-b border-violet-500/15 bg-navy-950/80 backdrop-blur-xl px-4 lg:px-8 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <button @click="mobileMenu = !mobileMenu" class="lg:hidden p-2 rounded-lg text-slate-300 hover:bg-white/10">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <h1 class="text-base lg:text-lg font-bold text-white truncate">{% block page_title %}Dashboard{% endblock %}</h1>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <a href="{{ url_for('user.wallet') }}" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-navy-800 border border-gold-500/30 text-xs font-bold text-gold-400">
+          <i data-lucide="coins" class="w-3.5 h-3.5"></i>
+          <span>{{ current_user.wallet.available_balance_units|php_exact if current_user.wallet else '₱0.0000' }}</span>
+        </a>
+        <a href="{{ url_for('user.notifications') }}" class="relative p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-200">
+          <i data-lucide="bell" class="w-4 h-4"></i>
+          {% if unread_notifications > 0 %}
+            <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-gold-500 text-navy-950 text-[10px] font-bold flex items-center justify-center">{{ unread_notifications }}</span>
+          {% endif %}
+        </a>
+        <a href="{{ url_for('user.profile') }}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold text-white">
+          <span class="w-6 h-6 rounded-full bg-gradient-to-br from-violet-500 to-blue-500 flex items-center justify-center text-[11px] font-bold">{{ current_user.username[0]|upper }}</span>
+          <span class="hidden md:inline">{{ current_user.username }}</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- Mobile Drawer -->
+    <div x-show="mobileMenu" x-cloak class="fixed inset-0 z-40 lg:hidden flex">
+      <div @click="mobileMenu = false" class="fixed inset-0 bg-black/70"></div>
+      <div class="relative w-72 max-w-[82vw] bg-navy-900 border-r border-violet-500/20 p-4 overflow-y-auto flex flex-col">
+        <div class="flex items-center justify-between pb-4 border-b border-violet-500/15">
+          <span class="font-extrabold text-white">Tap<span class="text-gold-500">Cash</span></span>
+          <button @click="mobileMenu = false" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <nav class="mt-3 space-y-1 text-sm flex-1">
+          {% for endpoint, icon, label in nav %}
+            <a href="{{ url_for(endpoint) }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-200 hover:bg-white/10">
+              <i data-lucide="{{ icon }}" class="w-4 h-4 text-slate-400"></i> {{ label }}
+            </a>
+          {% endfor %}
+          {% if current_user.is_admin %}
+            <a href="{{ url_for('admin.dashboard') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-gold-400 bg-gold-500/10">
+              <i data-lucide="shield-check" class="w-4 h-4"></i> Admin Console
+            </a>
+          {% endif %}
+        </nav>
+        <form method="POST" action="{{ url_for('auth.logout') }}" class="pt-3 border-t border-white/10">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="w-full py-2 rounded-xl bg-white/5 text-sm text-slate-200">Sign Out</button>
+        </form>
+      </div>
+    </div>
+
+    <main class="flex-1 px-4 lg:px-8 py-6 pb-24 lg:pb-10 max-w-7xl w-full mx-auto">
+      {{ flash_messages() }}
+      {% block content %}{% endblock %}
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-navy-900/95 backdrop-blur-xl border-t border-violet-500/20 flex justify-around py-2 text-[11px]">
+      <a href="{{ url_for('user.dashboard') }}" class="flex flex-col items-center gap-0.5 {{ 'text-gold-400' if request.endpoint == 'user.dashboard' else 'text-slate-400' }}">
+        <i data-lucide="layout-dashboard" class="w-5 h-5"></i><span>Home</span>
+      </a>
+      <a href="{{ url_for('user.game') }}" class="flex flex-col items-center gap-0.5 {{ 'text-gold-400' if request.endpoint == 'user.game' else 'text-slate-400' }}">
+        <i data-lucide="coins" class="w-5 h-5"></i><span>Tap</span>
+      </a>
+      <a href="{{ url_for('user.bot_shop') }}" class="flex flex-col items-center gap-0.5 {{ 'text-gold-400' if request.endpoint == 'user.bot_shop' else 'text-slate-400' }}">
+        <i data-lucide="bot" class="w-5 h-5"></i><span>Bots</span>
+      </a>
+      <a href="{{ url_for('user.wallet') }}" class="flex flex-col items-center gap-0.5 {{ 'text-gold-400' if request.endpoint == 'user.wallet' else 'text-slate-400' }}">
+        <i data-lucide="wallet" class="w-5 h-5"></i><span>Wallet</span>
+      </a>
+      <a href="{{ url_for('user.referrals') }}" class="flex flex-col items-center gap-0.5 {{ 'text-gold-400' if request.endpoint == 'user.referrals' else 'text-slate-400' }}">
+        <i data-lucide="users" class="w-5 h-5"></i><span>Invite</span>
+      </a>
+    </nav>
+  </div>
+</div>
+{% endblock %}

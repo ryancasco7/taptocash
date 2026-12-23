@@ -1,0 +1,30 @@
+{% extends "admin_base.html" %}
+{% block title %}Audit Logs — TapCash Admin{% endblock %}
+{% block page_title %}Immutable Administrator Audit Logs{% endblock %}
+{% block content %}
+<form method="GET" class="tc-card p-4 mb-5 flex gap-3">
+  <input name="action" value="{{ action_filter }}" placeholder="Filter by action (e.g. withdrawal, setting, bot)" class="flex-1 px-3 py-2 tc-input text-sm">
+  <button class="px-4 py-2 rounded-lg tc-btn-primary text-sm">Filter</button>
+</form>
+
+<div class="tc-card p-5 overflow-x-auto">
+  <table class="w-full text-xs text-left">
+    <thead class="text-slate-400 border-b border-white/10"><tr><th class="py-2">Time (PHT)</th><th>Admin</th><th>Action</th><th>Entity</th><th>Old</th><th>New</th><th>IP</th></tr></thead>
+    <tbody class="divide-y divide-white/5">
+      {% for log in logs %}
+        <tr>
+          <td class="py-2 text-slate-400 whitespace-nowrap">{{ log.created_at|manila }}</td>
+          <td class="text-white">{{ log.admin.username if log.admin else 'SYSTEM' }}</td>
+          <td class="font-mono text-gold-400">{{ log.action }}</td>
+          <td class="text-slate-300">{{ log.entity_type }} {{ log.entity_id[:8] if log.entity_id else '' }}</td>
+          <td class="text-slate-400 max-w-[180px] truncate">{{ log.old_value or '—' }}</td>
+          <td class="text-slate-300 max-w-[200px] truncate">{{ log.new_value or '—' }}</td>
+          <td class="font-mono text-slate-500">{{ log.ip_address or '—' }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" class="py-8 text-center text-slate-400">No audit logs yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

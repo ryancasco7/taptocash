@@ -1,0 +1,33 @@
+{% extends "admin_base.html" %}
+{% from "components/ui.html" import status_badge %}
+{% block title %}Admin Users — TapCash Admin{% endblock %}
+{% block page_title %}Administrator Accounts & RBAC{% endblock %}
+{% block content %}
+<div class="tc-card p-5 mb-6">
+  <h3 class="font-bold text-white text-sm mb-3">Create Administrator Account</h3>
+  <form method="POST" class="grid md:grid-cols-5 gap-2 text-xs">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input name="username" placeholder="Username" class="px-3 py-2 tc-input" required>
+    <input name="email" type="email" placeholder="Email" class="px-3 py-2 tc-input" required>
+    <input name="password" type="password" placeholder="Strong Password" class="px-3 py-2 tc-input" required>
+    <input name="confirm_password" type="password" placeholder="Confirm" class="px-3 py-2 tc-input" required>
+    <div class="flex gap-2">
+      <select name="role" class="px-2 py-2 tc-input flex-1">
+        {% for r in roles %}<option value="{{ r }}">{{ r }}</option>{% endfor %}
+      </select>
+      <button class="px-3 py-2 rounded-lg tc-btn-gold">Add</button>
+    </div>
+  </form>
+</div>
+
+<div class="tc-card p-5 overflow-x-auto">
+  <table class="w-full text-xs text-left">
+    <thead class="text-slate-400 border-b border-white/10"><tr><th class="py-2">Username</th><th>Email</th><th>Role</th><th>MFA</th><th>Status</th><th>Last Login</th></tr></thead>
+    <tbody class="divide-y divide-white/5">
+      {% for a in admins %}
+        <tr><td class="py-2 font-semibold text-white">{{ a.username }}</td><td class="text-slate-400">{{ a.email }}</td><td class="text-gold-400 font-semibold">{{ a.role }}</td><td>{{ 'Enabled' if a.mfa_enabled else 'Pending' }}</td><td>{{ status_badge(a.status) }}</td><td class="text-slate-400">{{ a.last_login_at|manila }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

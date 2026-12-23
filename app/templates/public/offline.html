@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline — TapCash</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #070b18; color: #e2e8f0; display: flex; min-height: 100vh; align-items: center; justify-content: center; text-align: center; padding: 24px; }
+    .card { max-width: 420px; background: #111630; border: 1px solid rgba(139,92,246,.3); border-radius: 16px; padding: 32px; }
+    h1 { color: #f5b700; margin-top: 0; }
+    p { color: #cbd5e1; font-size: 14px; line-height: 1.6; }
+    button { margin-top: 16px; padding: 10px 20px; border: 0; border-radius: 10px; background: #f5b700; color: #070b18; font-weight: 700; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>You're Offline</h1>
+    <p>TapCash requires an authenticated online connection to verify taps and credit real Philippine Peso rewards. Wallet and payout data are never cached offline for your security.</p>
+    <button onclick="location.reload()">Try Reconnecting</button>
+  </div>
+</body>
+</html>

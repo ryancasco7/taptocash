@@ -1,0 +1,79 @@
+{% extends "admin_base.html" %}
+{% from "components/ui.html" import status_badge %}
+{% block title %}Advertising — TapCash Admin{% endblock %}
+{% block page_title %}Policy-Gated Advertising & Revenue Reporting{% endblock %}
+{% block content %}
+<div class="grid sm:grid-cols-4 gap-4 mb-6 text-xs">
+  <div class="tc-card p-4"><div class="text-slate-400">Estimated (Unconfirmed)</div><div class="text-xl font-bold text-amber-300 mt-1">{{ summary.estimated_units|php }}</div></div>
+  <div class="tc-card p-4"><div class="text-slate-400">Finalized</div><div class="text-xl font-bold text-blue-300 mt-1">{{ summary.finalized_units|php }}</div></div>
+  <div class="tc-card p-4"><div class="text-slate-400">Received (Posted to Ledger)</div><div class="text-xl font-bold text-emerald-400 mt-1">{{ summary.received_units|php }}</div></div>
+  <div class="tc-card p-4"><div class="text-slate-400">Unpaid Finalized</div><div class="text-xl font-bold text-rose-300 mt-1">{{ summary.unpaid_units|php }}</div></div>
+</div>
+
+<div class="grid lg:grid-cols-2 gap-6 mb-6">
+  <div class="tc-card p-5">
+    <h3 class="font-bold text-white text-sm mb-3">Register Ad Provider (Policy Review Required)</h3>
+    <form method="POST" class="space-y-3 text-xs">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="add_provider">
+      <div class="grid grid-cols-2 gap-2">
+        <input name="name" placeholder="Provider Name" class="px-3 py-2 tc-input" required>
+        <input name="code" placeholder="code_slug" class="px-3 py-2 tc-input" required>
+      </div>
+      <input name="policy_reference_url" placeholder="Written policy URL" class="w-full px-3 py-2 tc-input">
+      <textarea name="policy_notes" placeholder="Policy notes regarding cash-rewards model" class="w-full px-3 py-2 tc-input" rows="2"></textarea>
+      <button class="px-4 py-2 rounded-lg tc-btn-primary">Register (Pending Review)</button>
+    </form>
+  </div>
+
+  <div class="tc-card p-5">
+    <h3 class="font-bold text-white text-sm mb-3">Record Ad Revenue Report</h3>
+    <form method="POST" class="space-y-3 text-xs">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="record_revenue">
+      <div class="grid grid-cols-2 gap-2">
+        <select name="provider_id" class="px-3 py-2 tc-input" required>
+          {% for p in providers %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
+        </select>
+        <input name="report_date" type="date" value="{{ today }}" class="px-3 py-2 tc-input">
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <input name="estimated_php" placeholder="Est PHP" value="0" class="px-3 py-2 tc-input">
+        <input name="finalized_php" placeholder="Fin PHP" value="0" class="px-3 py-2 tc-input">
+        <input name="received_php" placeholder="Rec PHP" value="0" class="px-3 py-2 tc-input">
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <select name="payment_status" class="px-3 py-2 tc-input">
+          <option value="estimated">ESTIMATED</option>
+          <option value="finalized">FINALIZED</option>
+          <option value="received">RECEIVED (posts to ledger)</option>
+        </select>
+        <input name="reference_no" placeholder="Invoice / Remittance Ref" class="px-3 py-2 tc-input">
+      </div>
+      <button class="px-4 py-2 rounded-lg tc-btn-gold">Record Revenue Report</button>
+    </form>
+  </div>
+</div>
+
+<div class="tc-card p-5 space-y-3">
+  <h3 class="font-bold text-white text-sm">Registered Providers</h3>
+  {% for p in providers %}
+    <form method="POST" class="p-3 rounded-xl bg-white/5 flex flex-wrap gap-3 items-center justify-between text-xs">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="update_provider">
+      <input type="hidden" name="provider_id" value="{{ p.id }}">
+      <div><strong class="text-white">{{ p.name }}</strong> {{ status_badge(p.approval_status) }}</div>
+      <div class="flex flex-wrap gap-3 items-center">
+        <select name="approval_status" class="px-2 py-1 tc-input">
+          {% for st in ['pending_review', 'approved', 'rejected', 'suspended'] %}<option value="{{ st }}" {{ 'selected' if p.approval_status == st }}>{{ st }}</option>{% endfor %}
+        </select>
+        <label class="flex items-center gap-1"><input type="checkbox" name="written_policy_confirmed" {{ 'checked' if p.written_policy_confirmed }}> Written Policy Confirmed</label>
+        <label class="flex items-center gap-1"><input type="checkbox" name="is_active" {{ 'checked' if p.is_active }}> Active</label>
+        <button class="px-3 py-1 rounded tc-btn-primary">Update</button>
+      </div>
+    </form>
+  {% else %}
+    <p class="text-xs text-slate-400">No advertising providers configured. Only add providers whose written policies permit cash rewards.</p>
+  {% endfor %}
+</div>
+{% endblock %}

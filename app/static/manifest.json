@@ -1,0 +1,24 @@
+{
+  "name": "TapCash — Tap. Earn. Play.",
+  "short_name": "TapCash",
+  "description": "Tap-to-earn gaming and rewards platform for the Philippines.",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#070B18",
+  "theme_color": "#1E1445",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/static/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/static/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

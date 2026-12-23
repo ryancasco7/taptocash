@@ -1,0 +1,172 @@
+/* TapCash Gaming-Fintech Design System */
+:root {
+  --tc-bg: #070b18;
+  --tc-bg-deep: #050812;
+  --tc-card: #111630;
+  --tc-card-soft: #171d3d;
+  --tc-purple: #1e1445;
+  --tc-border: rgba(139, 92, 246, 0.2);
+  --tc-gold: #f5b700;
+  --tc-gold-light: #ffe066;
+  --tc-violet: #7c3aed;
+  --tc-blue: #3b82f6;
+}
+
+body {
+  background: radial-gradient(circle at 15% 15%, rgba(124, 58, 237, 0.16), transparent 40%),
+              radial-gradient(circle at 85% 10%, rgba(59, 130, 246, 0.14), transparent 35%),
+              linear-gradient(180deg, #070b18 0%, #0b0e23 55%, #070b18 100%);
+  background-attachment: fixed;
+  color: #e2e8f0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  min-height: 100vh;
+}
+
+.tc-card {
+  background: rgba(17, 22, 48, 0.88);
+  border: 1px solid var(--tc-border);
+  backdrop-filter: blur(12px);
+  border-radius: 1rem;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+
+.tc-card-hover {
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.tc-card-hover:hover {
+  transform: translateY(-2px);
+  border-color: rgba(245, 183, 0, 0.45);
+  box-shadow: 0 16px 36px rgba(124, 58, 237, 0.2);
+}
+
+.tc-btn-primary {
+  background: linear-gradient(135deg, #7c3aed 0%, #3b82f6 100%);
+  color: #ffffff;
+  font-weight: 600;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+.tc-btn-primary:hover {
+  opacity: 0.95;
+  box-shadow: 0 8px 24px rgba(124, 58, 237, 0.4);
+  transform: translateY(-1px);
+}
+
+.tc-btn-gold {
+  background: linear-gradient(135deg, #f5b700 0%, #f59e0b 100%);
+  color: #070b18;
+  font-weight: 700;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.tc-btn-gold:hover {
+  box-shadow: 0 8px 28px rgba(245, 183, 0, 0.4);
+  transform: translateY(-1px);
+}
+
+.tc-input {
+  background: #0a0f24;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  color: #f8fafc;
+  border-radius: 0.65rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.tc-input:focus {
+  outline: none;
+  border-color: #7c3aed;
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.25);
+}
+
+/* Golden Coin Tap Stage */
+.coin-stage {
+  position: relative;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tap-coin {
+  width: 240px;
+  height: 240px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 32% 28%, #fff3a1 0%, #ffd54f 26%, #f5b700 62%, #b45309 100%);
+  box-shadow:
+    0 0 0 10px rgba(245, 183, 0, 0.14),
+    0 0 0 22px rgba(124, 58, 237, 0.10),
+    0 20px 60px rgba(245, 183, 0, 0.35),
+    inset 0 6px 18px rgba(255, 255, 255, 0.55),
+    inset 0 -10px 22px rgba(120, 53, 15, 0.5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.08s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.12s ease;
+  position: relative;
+  overflow: visible;
+}
+
+.tap-coin::before {
+  content: "";
+  position: absolute;
+  inset: 14px;
+  border-radius: 9999px;
+  border: 2px dashed rgba(120, 53, 15, 0.45);
+  pointer-events: none;
+}
+
+.tap-coin:active,
+.tap-coin.coin-pressed {
+  transform: scale(0.93);
+  box-shadow:
+    0 0 0 14px rgba(245, 183, 0, 0.28),
+    0 0 0 28px rgba(124, 58, 237, 0.18),
+    0 10px 36px rgba(245, 183, 0, 0.55),
+    inset 0 4px 12px rgba(255, 255, 255, 0.45);
+}
+
+.floating-plus {
+  position: absolute;
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: #ffe066;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+  animation: floatUp 0.85s ease-out forwards;
+  z-index: 20;
+}
+
+@keyframes floatUp {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -72px) scale(1.22);
+  }
+}
+
+.glow-gold {
+  text-shadow: 0 0 18px rgba(245, 183, 0, 0.45);
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #070b18;
+}
+::-webkit-scrollbar-thumb {
+  background: #252b54;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3b4278;
+}
+
+@media (max-width: 640px) {
+  .tap-coin {
+    width: 210px;
+    height: 210px;
+  }
+}

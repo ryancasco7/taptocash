@@ -1,0 +1,29 @@
+{% extends "admin_base.html" %}
+{% from "components/ui.html" import status_badge %}
+{% block title %}Wallet Management — TapCash Admin{% endblock %}
+{% block page_title %}Wallet Monitoring & Ledger Reconciliation{% endblock %}
+{% block content %}
+<div class="grid sm:grid-cols-3 gap-4 mb-6 text-xs">
+  <div class="tc-card p-5"><div class="text-slate-400">Wallets Checked</div><div class="text-2xl font-black text-white mt-1">{{ reconcile.checked }}</div></div>
+  <div class="tc-card p-5"><div class="text-slate-400">Mismatches Found</div><div class="text-2xl font-black mt-1 {{ 'text-emerald-400' if reconcile.mismatch_count == 0 else 'text-rose-400' }}">{{ reconcile.mismatch_count }}</div></div>
+  <div class="tc-card p-5"><div class="text-slate-400">Global Double-Entry Status</div><div class="text-2xl font-black mt-1 {{ 'text-emerald-400' if reconcile.global_ledger.is_balanced else 'text-rose-400' }}">{{ 'BALANCED' if reconcile.global_ledger.is_balanced else 'ERROR' }}</div></div>
+</div>
+
+<div class="tc-card p-5 overflow-x-auto">
+  <table class="w-full text-xs text-left">
+    <thead class="text-slate-400 border-b border-white/10"><tr><th class="py-2">User</th><th>Available</th><th>Reserved</th><th>Lifetime Earned</th><th>Withdrawn</th><th>Bot Spent</th></tr></thead>
+    <tbody class="divide-y divide-white/5">
+      {% for w, u in pagination.items %}
+        <tr>
+          <td class="py-2"><a href="{{ url_for('admin.user_detail', user_id=u.id) }}" class="text-gold-400 font-semibold hover:underline">{{ u.username }}</a></td>
+          <td class="font-mono text-white">{{ w.available_balance_units|php_exact }}</td>
+          <td class="font-mono text-cyan-300">{{ w.reserved_balance_units|php }}</td>
+          <td class="font-mono text-emerald-400">{{ w.lifetime_earnings_units|php_exact }}</td>
+          <td class="font-mono">{{ w.total_withdrawn_units|php }}</td>
+          <td class="font-mono">{{ w.total_bot_spent_units|php }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

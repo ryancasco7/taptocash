@@ -1,0 +1,32 @@
+{% extends "app_base.html" %}
+{% block title %}Profile — TapCash{% endblock %}
+{% block page_title %}Your Profile{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl tc-card p-6">
+  <form method="POST" class="space-y-4">
+    {{ form.hidden_tag() }}
+    <div>
+      <label class="block text-xs font-semibold text-slate-300 mb-1">{{ form.display_name.label.text }}</label>
+      {{ form.display_name(class="w-full px-3.5 py-2.5 tc-input text-sm") }}
+    </div>
+    <div>
+      <label class="block text-xs font-semibold text-slate-300 mb-1">{{ form.full_name.label.text }}</label>
+      {{ form.full_name(class="w-full px-3.5 py-2.5 tc-input text-sm") }}
+    </div>
+    <div>
+      <label class="block text-xs font-semibold text-slate-300 mb-1">{{ form.phone_number.label.text }}</label>
+      {{ form.phone_number(class="w-full px-3.5 py-2.5 tc-input text-sm") }}
+    </div>
+    <div>
+      <label class="block text-xs font-semibold text-slate-300 mb-1">{{ form.bio.label.text }}</label>
+      {{ form.bio(class="w-full px-3.5 py-2.5 tc-input text-sm", rows="3") }}
+    </div>
+    <label class="flex items-center gap-2 text-xs text-slate-300">
+      {{ form.email_notifications(class="rounded border-slate-600 bg-navy-950 text-violet-600") }}
+      <span>{{ form.email_notifications.label.text }}</span>
+    </label>
+    <button type="submit" class="px-6 py-2.5 rounded-xl tc-btn-gold text-sm">Save Changes</button>
+  </form>
+</div>
+{% endblock %}
