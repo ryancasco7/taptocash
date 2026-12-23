@@ -26,22 +26,26 @@ def create_app(config_name: str | None = None) -> Flask:
 
     app = Flask(__name__, template_folder="templates", static_folder="static")
     app.config.from_object(config_cls)
-    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+    # ProxyFix must only trust the known reverse-proxy hop count. Do not read
+    # X-Forwarded-For directly in route handlers.
+    app.wsgi_app = ProxyFix(
+        app.wsgi_app,
+        x_for=app.config["PROXY_FIX_X_FOR"],
+        x_proto=app.config["PROXY_FIX_X_PROTO"],
+        x_host=0,
+    )
 
-    # Logging
     logging.basicConfig(
         level=logging.INFO if not app.debug else logging.DEBUG,
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
     )
 
-    # Initialize extensions
     db.init_app(app)
     migrate.init_app(app, db)
     login_manager.init_app(app)
     csrf.init_app(app)
     limiter.init_app(app)
 
-    # Register models for Alembic/SQLAlchemy discovery
     from app import models  # noqa: F401
     from app.models.user import User
 
@@ -52,7 +56,6 @@ def create_app(config_name: str | None = None) -> Flask:
         except (ValueError, TypeError):
             return None
 
-    # Register Blueprints
     from app.routes.admin import admin_bp
     from app.routes.api import api_bp
     from app.routes.auth import auth_bp
@@ -65,22 +68,28 @@ def create_app(config_name: str | None = None) -> Flask:
     app.register_blueprint(api_bp)
     app.register_blueprint(admin_bp)
 
-    # Security HTTP headers
     @app.after_request
     def set_security_headers(response):
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
-        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        response.headers.setdefault(
+            "Permissions-Policy", "camera=(), microphone=(), geolocation=()"
+        )
+        # Keep inline scripts/styles for the current templates, but remove
+        # unsafe-eval. A nonce-based CSP can replace unsafe-inline after the
+        # remaining inline template scripts are migrated.
         response.headers.setdefault(
             "Content-Security-Policy",
             "default-src 'self'; "
-            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; "
+            "script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; "
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
             "font-src 'self' https://fonts.gstatic.com data:; "
             "img-src 'self' data: blob:; "
             "connect-src 'self'; "
-            "frame-ancestors 'none';",
+            "frame-ancestors 'none'; "
+            "base-uri 'self'; "
+            "form-action 'self';",
         )
         if env == "production":
             response.headers.setdefault(
@@ -88,7 +97,6 @@ def create_app(config_name: str | None = None) -> Flask:
             )
         return response
 
-    # Jinja template helpers & globals
     app.jinja_env.filters["php"] = format_php
     app.jinja_env.filters["php_exact"] = format_php_exact
     app.jinja_env.filters["manila"] = format_manila
@@ -115,7 +123,6 @@ def create_app(config_name: str | None = None) -> Flask:
             "has_permission": has_permission,
         }
 
-    # Error handlers
     @app.errorhandler(403)
     def forbidden(_err):
         if request.path.startswith("/api/"):
@@ -141,9 +148,7 @@ def create_app(config_name: str | None = None) -> Flask:
             return {"ok": False, "error": "Internal server error"}, 500
         return render_template("public/error.html", code=500, title="Server Error", message="An unexpected error occurred. Please try again later."), 500
 
-    # CLI commands
     _register_cli(app)
-
     return app
 
 
